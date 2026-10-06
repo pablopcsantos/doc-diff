@@ -12,10 +12,19 @@ describe('formatFromName', () => {
     expect(formatFromName('document.txt')).toBe('txt')
     expect(formatFromName('document.md')).toBe('md')
     expect(formatFromName('document.markdown')).toBe('md')
+    expect(formatFromName('app.ts')).toBe('text')
+    expect(formatFromName('script.py')).toBe('text')
+    expect(formatFromName('config.json')).toBe('text')
+    expect(formatFromName('settings.yaml')).toBe('text')
+    expect(formatFromName('.env')).toBe('text')
+    expect(formatFromName('results.csv')).toBe('text')
+    expect(formatFromName('server.log')).toBe('text')
   })
 
-  it('rejects unsupported extensions', () => {
+  it('rejects unsupported binary-oriented extensions', () => {
     expect(formatFromName('document.pdf')).toBeUndefined()
+    expect(formatFromName('archive.zip')).toBeUndefined()
+    expect(formatFromName('image.png')).toBeUndefined()
   })
 })
 
@@ -85,5 +94,35 @@ describe('ODT parsing', () => {
       ['list-item', 'List item'],
       ['table-cell', 'Cell'],
     ])
+  })
+})
+
+
+describe('generic text-file parsing', () => {
+  it('reads supported source code and data files as line-based text', async () => {
+    const sourceFile = new File(['const answer = 42\nconsole.log(answer)'], 'sample.ts', { type: 'text/typescript' })
+    const dataFile = new File(['name,value\nA,1'], 'sample.csv', { type: 'text/csv' })
+
+    const source = await parseDocument(sourceFile)
+    const data = await parseDocument(dataFile)
+
+    expect(source.format).toBe('text')
+    expect(source.blocks.map((block) => block.text)).toEqual([
+      'const answer = 42',
+      'console.log(answer)',
+    ])
+    expect(data.format).toBe('text')
+    expect(data.blocks.map((block) => block.text)).toEqual(['name,value', 'A,1'])
+  })
+
+  it('accepts an unknown extension when the browser identifies it as text', async () => {
+    const file = new File(['alpha\nbeta'], 'notes.custom', { type: 'text/plain' })
+    const parsed = await parseDocument(file)
+    expect(parsed.format).toBe('text')
+  })
+
+  it('rejects null-byte content even when a text extension is allowed', async () => {
+    const file = new File(['hello\u0000world'], 'sample.log', { type: 'text/plain' })
+    await expect(parseDocument(file)).rejects.toThrow(/binary/i)
   })
 })
