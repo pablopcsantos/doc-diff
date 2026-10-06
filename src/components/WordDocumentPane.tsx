@@ -119,7 +119,7 @@ export function WordDocumentPane({
       renderFootnotes: true,
       renderEndnotes: true,
       renderChanges: false,
-      renderComments: true,
+      renderComments: false,
       useBase64URL: false,
       debug: false,
     })
@@ -129,6 +129,17 @@ export function WordDocumentPane({
         requestAnimationFrame(() => {
           if (cancelled) return
           refreshMarkers()
+          if (activeChangeId) {
+            const target = rendered.querySelector<HTMLElement>(`[data-doc-diff-change-id="${activeChangeId}"]`)
+            if (target) {
+              const scrollRect = scroll.getBoundingClientRect()
+              const targetRect = target.getBoundingClientRect()
+              scroll.scrollTop = Math.max(
+                0,
+                scroll.scrollTop + targetRect.top - scrollRect.top - scroll.clientHeight / 2 + targetRect.height / 2,
+              )
+            }
+          }
           setRendering(false)
         })
       })
