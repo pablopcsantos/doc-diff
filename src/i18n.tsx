@@ -366,13 +366,13 @@ export function translate(
   language: Language,
   key: TranslationKey,
   vars?: Record<string, string | number>,
-) {
-  let value = dictionaries[language][key] ?? dictionaries['pt-BR'][key] ?? key
+): string {
+  let value: string = dictionaries[language][key] ?? dictionaries['pt-BR'][key] ?? key
   if (!vars) return value
-  return Object.entries(vars).reduce(
-    (text, [name, replacement]) => text.replace(new RegExp(`\\{${name}\\}`, 'g'), String(replacement)),
-    value,
-  )
+  for (const [name, replacement] of Object.entries(vars)) {
+    value = value.replace(new RegExp(`\\{${name}\\}`, 'g'), String(replacement))
+  }
+  return value
 }
 
 interface I18nValue {
