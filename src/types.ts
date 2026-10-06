@@ -1,3 +1,5 @@
+export type DocumentFormat = 'docx' | 'odt' | 'rtf' | 'txt' | 'md' | 'plain'
+
 export type BlockKind =
   | 'paragraph'
   | 'heading'
@@ -26,6 +28,7 @@ export interface DocumentBlock {
 
 export interface ParsedDocument {
   name: string
+  format: DocumentFormat
   size: number
   lastModified: number
   blocks: DocumentBlock[]
