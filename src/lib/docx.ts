@@ -13,6 +13,10 @@ function descendantsByTag(parent: ParentNode, localName: string): Element[] {
   return Array.from((parent as Element | Document).getElementsByTagNameNS(W_NS, localName))
 }
 
+function attr(element: Element, name: string): string | undefined {
+  return element.getAttributeNS(W_NS, name) ?? element.getAttribute(`w:${name}`) ?? undefined
+}
+
 function textOfParagraph(paragraph: Element): string {
   const pieces: string[] = []
   const walker = document.createTreeWalker(paragraph, NodeFilter.SHOW_ELEMENT)
@@ -32,10 +36,10 @@ function paragraphMeta(paragraph: Element): { kind: BlockKind; styleName?: strin
   if (!pPr) return { kind: 'paragraph' }
 
   const pStyle = elementChildrenByTag(pPr, 'pStyle')[0]
-  const styleName = pStyle?.getAttributeNS(W_NS, 'val') ?? pStyle?.getAttribute('w:val') ?? undefined
+  const styleName = pStyle ? attr(pStyle, 'val') : undefined
   const numPr = elementChildrenByTag(pPr, 'numPr')[0]
   const ilvl = numPr ? elementChildrenByTag(numPr, 'ilvl')[0] : undefined
-  const rawLevel = ilvl?.getAttributeNS(W_NS, 'val') ?? ilvl?.getAttribute('w:val')
+  const rawLevel = ilvl ? attr(ilvl, 'val') : undefined
   const level = rawLevel ? Number.parseInt(rawLevel, 10) : undefined
 
   if (styleName?.toLowerCase().includes('heading') || /^t.tulo/i.test(styleName ?? '')) {
@@ -47,6 +51,22 @@ function paragraphMeta(paragraph: Element): { kind: BlockKind; styleName?: strin
   return { kind: 'paragraph', styleName }
 }
 
+function pushTextBlock(
+  blocks: DocumentBlock[],
+  text: string,
+  kind: BlockKind,
+  extra: Pick<DocumentBlock, 'styleName' | 'level' | 'table' | 'note'> = {},
+) {
+  if (!text.trim()) return
+  blocks.push({
+    id: `block-${blocks.length + 1}`,
+    kind,
+    text,
+    sourceIndex: blocks.length,
+    ...extra,
+  })
+}
+
 function pushParagraph(
   blocks: DocumentBlock[],
   paragraph: Element,
@@ -56,13 +76,9 @@ function pushParagraph(
   const text = textOfParagraph(paragraph)
   if (!text.trim()) return
   const meta = paragraphMeta(paragraph)
-  blocks.push({
-    id: `block-${blocks.length + 1}`,
-    kind: kindOverride ?? meta.kind,
-    text,
+  pushTextBlock(blocks, text, kindOverride ?? meta.kind, {
     styleName: meta.styleName,
     level: meta.level,
-    sourceIndex: blocks.length,
     table,
   })
 }
@@ -103,7 +119,12 @@ function extractBodyBlocks(xml: string): DocumentBlock[] {
   return blocks
 }
 
-async function appendSectionBlocks(zip: JSZip, blocks: DocumentBlock[], pattern: RegExp, kind: 'header' | 'footer') {
+async function appendSectionBlocks(
+  zip: JSZip,
+  blocks: DocumentBlock[],
+  pattern: RegExp,
+  kind: 'header' | 'footer',
+) {
   const names = Object.keys(zip.files).filter((name) => pattern.test(name)).sort()
   for (const name of names) {
     const xml = await zip.file(name)?.async('string')
@@ -112,6 +133,50 @@ async function appendSectionBlocks(zip: JSZip, blocks: DocumentBlock[], pattern:
     for (const paragraph of descendantsByTag(parsed, 'p')) {
       pushParagraph(blocks, paragraph, kind)
     }
+  }
+}
+
+async function appendNotes(
+  zip: JSZip,
+  blocks: DocumentBlock[],
+  path: string,
+  itemName: 'footnote' | 'endnote',
+) {
+  const xml = await zip.file(path)?.async('string')
+  if (!xml) return
+
+  const parsed = new DOMParser().parseFromString(xml, 'application/xml')
+  for (const item of descendantsByTag(parsed, itemName)) {
+    const id = attr(item, 'id')
+    if (id && Number.parseInt(id, 10) < 0) continue
+
+    const text = descendantsByTag(item, 'p')
+      .map(textOfParagraph)
+      .filter((value) => value.trim())
+      .join('\n')
+
+    pushTextBlock(blocks, text, itemName, { note: { id } })
+  }
+}
+
+async function appendComments(zip: JSZip, blocks: DocumentBlock[]) {
+  const xml = await zip.file('word/comments.xml')?.async('string')
+  if (!xml) return
+
+  const parsed = new DOMParser().parseFromString(xml, 'application/xml')
+  for (const comment of descendantsByTag(parsed, 'comment')) {
+    const text = descendantsByTag(comment, 'p')
+      .map(textOfParagraph)
+      .filter((value) => value.trim())
+      .join('\n')
+
+    pushTextBlock(blocks, text, 'comment', {
+      note: {
+        id: attr(comment, 'id'),
+        author: attr(comment, 'author'),
+        date: attr(comment, 'date'),
+      },
+    })
   }
 }
 
@@ -128,6 +193,9 @@ export async function parseDocx(file: File): Promise<ParsedDocument> {
   const blocks = extractBodyBlocks(documentXml)
   await appendSectionBlocks(zip, blocks, /^word\/header\d+\.xml$/, 'header')
   await appendSectionBlocks(zip, blocks, /^word\/footer\d+\.xml$/, 'footer')
+  await appendNotes(zip, blocks, 'word/footnotes.xml', 'footnote')
+  await appendNotes(zip, blocks, 'word/endnotes.xml', 'endnote')
+  await appendComments(zip, blocks)
 
   return {
     name: file.name,
