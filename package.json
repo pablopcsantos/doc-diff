@@ -14,7 +14,7 @@
     "desktop": "npm run build && electron .",
     "dist:win": "npm run build && electron-builder --win nsis portable",
     "test:visual:fixtures": "node tests/visual/fixtures/generate-fixtures.mjs",
-    "test:visual": "npm run test:visual:fixtures && playwright test"
+    "test:visual": "npm run test:visual:fixtures && npm run build && playwright test"
   },
   "dependencies": {
     "docx-preview": "^0.4.1",
