@@ -6,14 +6,6 @@
 
 Desktop application for side-by-side document and text comparison, visual difference detection, and change navigation.
 
-## 👤 Authorship and development
-
-**Doc Diff** is a desktop application independently developed by **Pablo Phillipe Cândido dos Santos** for visual comparison of documents and text. It supports DOCX, ODT, RTF, TXT, and Markdown files as well as text pasted directly into the interface, with change navigation, local history, and report export.
-
-Generative artificial intelligence tools were used as auxiliary resources during development, while the author retained responsibility for the project's conception, implementation, integration, and verification.
-
-Lattes CV: [http://lattes.cnpq.br/9500873674712528](http://lattes.cnpq.br/9500873674712528)
-
 ## Current status — v0.4
 
 The application provides:
@@ -153,6 +145,12 @@ npm run dist:win
 
 Artifacts are generated in `release/`.
 
-## Planning
+---
 
-Completed features and project planning are documented in the **[Roadmap](Roadmap.md)**.
+## 👤 Authorship and development
+
+**Doc Diff** is a desktop application independently developed by **Pablo Phillipe Cândido dos Santos** for visual comparison of documents and text. It supports DOCX, ODT, RTF, TXT, and Markdown files as well as text pasted directly into the interface, with change navigation, local history, and report export.
+
+Generative artificial intelligence tools were used as auxiliary resources during development, while the author retained responsibility for the project's conception, implementation, integration, and verification.
+
+Lattes CV: [http://lattes.cnpq.br/9500873674712528](http://lattes.cnpq.br/9500873674712528)
