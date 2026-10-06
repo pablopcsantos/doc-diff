@@ -2,20 +2,42 @@ import JSZip from 'jszip'
 import { parseDocx } from './docx'
 import type { BlockKind, DocumentBlock, DocumentFormat, ParsedDocument } from '../types'
 
-export const supportedExtensions = ['.docx', '.odt', '.rtf', '.txt', '.md'] as const
+export const supportedFileGroups = {
+  documents: ['.docx', '.odt', '.rtf', '.txt', '.md', '.markdown'],
+  source: [
+    '.js', '.jsx', '.ts', '.tsx', '.py', '.java', '.cs', '.go', '.rs', '.rb', '.php',
+    '.swift', '.kt', '.kts', '.sh', '.bash', '.zsh', '.ps1', '.sql', '.c', '.h', '.cpp',
+    '.hpp', '.cc', '.css', '.scss', '.sass', '.less', '.html', '.htm', '.vue', '.svelte',
+  ],
+  data: [
+    '.json', '.xml', '.yaml', '.yml', '.toml', '.env', '.ini', '.cfg', '.conf',
+    '.properties', '.csv', '.tsv',
+  ],
+  logs: ['.log', '.out', '.err'],
+} as const
+
+export const supportedExtensions = Object.values(supportedFileGroups).flat()
+const supportedExtensionSet = new Set<string>(supportedExtensions)
+
 export const supportedAccept = [
-  '.docx',
-  '.odt',
-  '.rtf',
-  '.txt',
-  '.md',
+  ...supportedExtensions,
+  'text/*',
+  'application/json',
+  'application/xml',
+  'application/javascript',
+  'application/sql',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   'application/vnd.oasis.opendocument.text',
   'application/rtf',
   'text/rtf',
-  'text/plain',
-  'text/markdown',
 ].join(',')
+
+function extensionOf(name: string) {
+  const lower = name.toLowerCase()
+  if (lower === '.env') return '.env'
+  const dot = lower.lastIndexOf('.')
+  return dot >= 0 ? lower.slice(dot) : ''
+}
 
 export function formatFromName(name: string): DocumentFormat | undefined {
   const lower = name.toLowerCase()
@@ -24,11 +46,16 @@ export function formatFromName(name: string): DocumentFormat | undefined {
   if (lower.endsWith('.rtf')) return 'rtf'
   if (lower.endsWith('.txt')) return 'txt'
   if (lower.endsWith('.md') || lower.endsWith('.markdown')) return 'md'
+  if (supportedExtensionSet.has(extensionOf(lower))) return 'text'
   return undefined
 }
 
+function formatFromFile(file: File): DocumentFormat | undefined {
+  return formatFromName(file.name) ?? (file.type.startsWith('text/') ? 'text' : undefined)
+}
+
 export function isSupportedFile(file: File) {
-  return Boolean(formatFromName(file.name))
+  return Boolean(formatFromFile(file))
 }
 
 function lineBlocks(text: string, kind: BlockKind = 'paragraph'): DocumentBlock[] {
@@ -268,8 +295,18 @@ async function parseRtf(file: File): Promise<ParsedDocument> {
   }
 }
 
-async function parseSimpleText(file: File, format: 'txt' | 'md'): Promise<ParsedDocument> {
+function assertTextContent(text: string) {
+  if (text.includes('\u0000')) {
+    throw new Error('The selected file appears to contain binary data.')
+  }
+}
+
+async function parseSimpleText(
+  file: File,
+  format: 'txt' | 'md' | 'text',
+): Promise<ParsedDocument> {
   const text = await file.text()
+  assertTextContent(text)
   return {
     name: file.name,
     format,
@@ -281,13 +318,13 @@ async function parseSimpleText(file: File, format: 'txt' | 'md'): Promise<Parsed
 }
 
 export async function parseDocument(file: File): Promise<ParsedDocument> {
-  const format = formatFromName(file.name)
+  const format = formatFromFile(file)
   if (!format) throw new Error('Unsupported file format.')
 
   if (format === 'docx') return parseDocx(file)
   if (format === 'odt') return parseOdt(file)
   if (format === 'rtf') return parseRtf(file)
-  if (format === 'txt' || format === 'md') return parseSimpleText(file, format)
+  if (format === 'txt' || format === 'md' || format === 'text') return parseSimpleText(file, format)
   throw new Error('Unsupported file format.')
 }
 

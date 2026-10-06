@@ -6,15 +6,29 @@
 
 Desktop application for side-by-side document and text comparison, visual difference detection, and change navigation.
 
-## Current status — v0.4
+## 👤 Authorship and development
+
+**Doc Diff** is a desktop application independently developed by **Pablo Phillipe Cândido dos Santos** for visual comparison of documents and text. The tool compares documents, source-code files, text-based data/configuration files, logs, and text pasted directly into the interface, with change navigation, local history, and report export.
+
+Generative artificial intelligence tools were used as auxiliary resources during development, while the author retained responsibility for the project's conception, implementation, integration, and verification.
+
+Lattes CV: [http://lattes.cnpq.br/9500873674712528](http://lattes.cnpq.br/9500873674712528)
+
+## Current status — v0.5
 
 The application provides:
 
 - interface in **Portuguese (PT-BR), English, and Spanish**;
-- comparison of **DOCX, ODT, RTF, TXT, and Markdown (.md)** files;
-- comparison of two plain-text inputs pasted directly into the interface;
+- comparison of **DOCX, ODT, and RTF** documents;
+- comparison of **TXT, MD, and Markdown** text/prose files;
+- source-code comparison for dozens of common extensions, including **JS, JSX, TS, TSX, PY, JAVA, CS, GO, RS, RB, PHP, SWIFT, KT, SH, PS1, SQL, C, CPP, CSS, HTML, VUE, and SVELTE**;
+- data/config comparison for **JSON, XML, YAML, YML, TOML, ENV, INI, CFG, CONF, PROPERTIES, CSV, and TSV**;
+- log/output comparison for **LOG, OUT, and ERR**;
+- additional acceptance of files identified by the operating system as textual content;
+- rejection of content with clear binary-data indicators even when its extension looks textual;
+- comparison of two texts pasted directly into the interface;
 - comparison between different supported formats;
-- structured comparison of content blocks;
+- structured content-block comparison;
 - detection of added, removed, replaced, and moved content;
 - word- or character-level highlighting;
 - options to ignore extra whitespace and case differences;
@@ -28,6 +42,26 @@ The application provides:
 - Windows packaging;
 - automated tests and screenshot-based visual regression in GitHub Actions.
 
+## Supported formats
+
+### Documents and prose
+
+`.docx`, `.odt`, `.rtf`, `.txt`, `.md`, `.markdown`
+
+### Source code
+
+`.js`, `.jsx`, `.ts`, `.tsx`, `.py`, `.java`, `.cs`, `.go`, `.rs`, `.rb`, `.php`, `.swift`, `.kt`, `.kts`, `.sh`, `.bash`, `.zsh`, `.ps1`, `.sql`, `.c`, `.h`, `.cpp`, `.hpp`, `.cc`, `.css`, `.scss`, `.sass`, `.less`, `.html`, `.htm`, `.vue`, `.svelte`
+
+### Data and configuration
+
+`.json`, `.xml`, `.yaml`, `.yml`, `.toml`, `.env`, `.ini`, `.cfg`, `.conf`, `.properties`, `.csv`, `.tsv`
+
+### Logs and output
+
+`.log`, `.out`, `.err`
+
+Additional files recognized by the system as text may also be accepted. Binary files are not automatically converted to text.
+
 ### Format handling
 
 **DOCX** receives the richest view: the file is rendered with `docx-preview`, preserving pagination, fonts, tables, images, margins, headers, and footers as much as possible.
@@ -36,121 +70,108 @@ The application provides:
 
 **RTF** is converted to text with handling for Unicode characters, line breaks, tabs, and common format escapes.
 
-**TXT** and **Markdown** are compared as line-based text while preserving written content for difference analysis.
-
-**Paste text** mode provides two side-by-side fields without requiring files to be created beforehand.
+The remaining text-based formats are compared by lines and characters using the same difference engine, synchronized scrolling, minimap, and changes sidebar.
 
 > The application does not perform OCR. Text in image-only files is not automatically recognized.
 
 ## Installation for Windows users
 
-If you are not used to terminals, PowerShell, or GitHub, see:
+Available tutorials:
 
-**[Windows installation tutorial (Portuguese)](TUTORIAL-INSTALACAO-WINDOWS.md)**
+- **Português:** [Tutorial-Instalacao-Windows.md](Tutorial-Instalacao-Windows.md)
+- **English:** [Tutorial-Installation-Windows.md](Tutorial-Installation-Windows.md)
 
-The tutorial presents the process step by step.
+For normal source installations, prefer `npm ci`, because the project keeps a `package-lock.json` to reproduce the reviewed dependency tree.
 
 ## How to use
 
 1. Open Doc Diff.
-2. Select the language from the top-bar selector.
+2. Select the language from the top bar.
 3. Choose **Files** or **Paste text**.
-4. Under **Files**, select or drag two DOCX, ODT, RTF, TXT, or MD files.
-5. Under **Paste text**, paste the original and modified content into the two fields.
-6. Click **Compare documents** or **Compare texts**.
-7. Use the **Original**, **Split**, and **Modified** views.
-8. Navigate differences through highlighted text, the minimap, or the sidebar.
-9. Adjust comparison options under **Ignore**.
-10. Use **Export** to generate JSON, HTML, or PDF.
-11. Use **History** to reopen saved comparisons.
+4. Under **Files**, select or drag two compatible files.
+5. Use **View supported file formats** to inspect categories and extensions directly in the interface.
+6. Under **Paste text**, paste original and modified content into the two fields.
+7. Click **Compare documents** or **Compare texts**.
+8. Use the **Original**, **Split**, and **Modified** views.
+9. Navigate differences through highlighted text, the minimap, or the sidebar.
+10. Adjust comparison options under **Ignore**.
+11. Use **Export** to generate JSON, HTML, or PDF.
+12. Use **History** to reopen saved comparisons.
 
 ## Architecture
 
 The interface uses **React + TypeScript + Vite** and is packaged with **Electron**.
 
-```text
+~~~text
 src/
   components/
-    WordDocumentPane.tsx   # paginated DOCX view
-    TextDocumentPane.tsx   # ODT/RTF/TXT/MD and pasted-text view
-    DiffMinimap.tsx        # changes minimap
-    ChangesSidebar.tsx     # differences list and filters
-    HistoryDrawer.tsx      # local history
-    FileDropZone.tsx       # file input
+    WordDocumentPane.tsx        # paginated DOCX view
+    TextDocumentPane.tsx        # text-based formats and pasted text
+    SupportedFormatsPanel.tsx   # supported-format reference
+    DiffMinimap.tsx             # change minimap
+    ChangesSidebar.tsx          # differences list and filters
+    HistoryDrawer.tsx           # local history
+    FileDropZone.tsx            # file input
 
   lib/
-    docx.ts                # Word OOXML extraction
-    document.ts            # DOCX/ODT/RTF/TXT/MD detection and reading
-    diff.ts                # comparison engine
-    renderedDiff.ts        # maps diffs to rendered documents
-    report.ts              # multilingual HTML/PDF reports
-    history.ts             # local history
+    docx.ts                     # Word OOXML extraction
+    document.ts                 # document/text-format detection and reading
+    diff.ts                     # comparison engine
+    renderedDiff.ts             # maps diffs to rendered documents
+    report.ts                   # multilingual HTML/PDF reports
+    history.ts                  # local history
 
-  i18n.tsx                 # PT-BR, English, and Spanish
-  App.tsx                  # main application flow
+  i18n.tsx
+  App.tsx
 
 electron/
   main.cjs
   preload.cjs
-```
+~~~
 
-### DOCX
+## Dependencies and installation security
 
-The view uses **docx-preview**. The comparison engine reads OOXML separately and maps changes to the rendered HTML.
+After **26 vulnerabilities** were identified in the previous dependency tree (7 moderate, 14 high, and 5 critical), development dependencies related to Electron, packaging, and tests were reviewed and updated. The current tree has no high or critical findings in `npm audit`; **8 moderate vulnerabilities** remain, all transitive in the `electron-builder` packaging chain. CI now enforces `npm audit --audit-level=high`.
 
-### ODT, RTF, TXT, and Markdown
+The project also explicitly declares the required installation scripts for **Electron** and **esbuild** in the `allowScripts` field of `package.json` and keeps `package-lock.json` for reproducible installs. `deprecated` warnings may still appear because of transitive packaging dependencies and do not, by themselves, mean that installation failed.
 
-These formats go through `document.ts`, which extracts textual content and converts it into the same blocks used by the comparison engine. This allows the same algorithm and navigation model to be used across all supported formats.
-
-### Languages
-
-The selected language is stored locally. The interface and HTML/PDF reports follow the active language.
-
-### History
-
-Supported-file comparisons are stored locally. Pasted-text comparisons can also be reopened because they are stored as local text documents in history.
+Do not automatically run `npm audit fix --force`. Check `npm audit` and the installation tutorials first.
 
 ## Development
 
-Install **Node.js 20 or later** and run:
+Install **Node.js 20.19 or later**.
 
-```bash
-npm install
+~~~bash
+npm ci
 npm run dev
-```
+~~~
 
 Tests:
 
-```bash
+~~~bash
 npm test
-```
+~~~
 
 Build:
 
-```bash
+~~~bash
 npm run build
-```
+~~~
 
 Visual regression:
 
-```bash
+~~~bash
 npm run test:visual
-```
+~~~
 
 Windows packages:
 
-```bash
+~~~bash
 npm run dist:win
-```
+~~~
 
 Artifacts are generated in `release/`.
 
----
+## Planning
 
-## 👤 Authorship and development
-
-**Doc Diff** is a desktop application independently developed by **Pablo Phillipe Cândido dos Santos** for visual comparison of documents and text. It supports DOCX, ODT, RTF, TXT, and Markdown files as well as text pasted directly into the interface, with change navigation, local history, and report export.
-
-Generative artificial intelligence tools were used as auxiliary resources during development, while the author retained responsibility for the project's conception, implementation, integration, and verification.
-
-Lattes CV: [http://lattes.cnpq.br/9500873674712528](http://lattes.cnpq.br/9500873674712528)
+Completed features and project planning are documented in the **[Roadmap](Roadmap.md)**.
