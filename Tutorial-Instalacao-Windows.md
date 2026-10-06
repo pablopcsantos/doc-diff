@@ -112,7 +112,7 @@ Em versões recentes do npm, essa política torna scripts de dependências mais 
 
 Essas mensagens indicam que alguma dependência direta ou indireta utilizou um pacote antigo. Elas não significam, por si só, que a instalação falhou.
 
-A árvore de dependências do projeto foi revisada após os avisos relatados. Foram atualizados Electron, electron-builder, Vitest e ferramentas relacionadas para corrigir vulnerabilidades conhecidas presentes na árvore anterior.
+A árvore de dependências do projeto foi revisada após os avisos relatados. Foram atualizados Electron, electron-builder, Vitest e ferramentas relacionadas. O resultado caiu de **26 vulnerabilidades (7 moderadas, 14 altas e 5 críticas)** para **8 vulnerabilidades moderadas**, sem vulnerabilidades altas ou críticas. As 8 restantes são transitivas da cadeia de empacotamento do electron-builder. Alguns avisos `deprecated` ainda podem aparecer por esse mesmo motivo.
 
 ### Mensagem de vulnerabilidades
 
