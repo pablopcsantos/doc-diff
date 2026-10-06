@@ -119,7 +119,7 @@ export function WordDocumentPane({
       renderFootnotes: true,
       renderEndnotes: true,
       renderChanges: false,
-      renderComments: false,
+      renderComments: true,
       useBase64URL: false,
       debug: false,
     })
