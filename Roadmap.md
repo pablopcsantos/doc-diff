@@ -34,7 +34,7 @@ Este documento concentra o planejamento funcional do Doc Diff. Itens concluídos
 - [x] Indicar no mini-mapa a região atualmente visível.
 - [x] Permitir navegação por clique no mini-mapa.
 - [x] Disponibilizar tema claro e escuro.
-- [ ] Criar testes de regressão visual por captura de tela com documentos DOCX representativos para acompanhar fidelidade de layout entre versões.
+- [x] Criar testes de regressão visual por captura de tela com documentos DOCX representativos para acompanhar fidelidade de layout entre versões.
 
 ## Estruturas avançadas do Word
 
@@ -67,6 +67,6 @@ Este documento concentra o planejamento funcional do Doc Diff. Itens concluídos
 - [x] Ampliar a suíte de testes com documentos e estruturas de diferentes níveis de complexidade.
 - [x] Criar testes específicos para sincronização, navegação e associação visual das diferenças.
 
-## Próxima pendência prioritária
+## Estado do ciclo
 
-A principal pendência técnica restante desta etapa é a **regressão visual por screenshot**. A suíte atual já testa o alinhamento de parágrafos repetidos, associação de alterações ao DOM renderizado, mini-mapa, sincronização proporcional e navegação; o próximo nível é manter imagens de referência geradas a partir de um conjunto fixo de arquivos DOCX e comparar pixels entre versões.
+Todas as pendências registradas neste ciclo do Roadmap foram concluídas. Novas funcionalidades e melhorias deverão ser adicionadas como novos itens de planejamento.
