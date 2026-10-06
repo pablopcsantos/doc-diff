@@ -112,7 +112,7 @@ Recent npm releases use this policy to make dependency install scripts more visi
 
 These messages mean that a direct or transitive dependency used an older package. They do not necessarily mean that installation failed.
 
-The dependency tree was reviewed after the reported warnings. Electron, electron-builder, Vitest, and related tooling were updated to address known vulnerabilities in the previous tree.
+The dependency tree was reviewed after the reported warnings. Electron, electron-builder, Vitest, and related tooling were updated. The result dropped from **26 vulnerabilities (7 moderate, 14 high, and 5 critical)** to **8 moderate vulnerabilities**, with no high or critical findings. The remaining 8 are transitive dependencies in the electron-builder packaging chain. Some `deprecated` warnings may still appear for the same reason.
 
 ### Vulnerability messages
 
