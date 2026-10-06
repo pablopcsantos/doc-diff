@@ -17,7 +17,7 @@ Este documento concentra o planejamento funcional do Doc Diff. Itens concluídos
 - [x] Comparar diferenças em nível de caractere.
 - [x] Ignorar espaços extras opcionalmente.
 - [x] Ignorar diferenças entre maiúsculas e minúsculas opcionalmente.
-- [ ] Aprimorar a associação de diferenças em documentos com muitos parágrafos repetidos ou estruturas muito complexas.
+- [x] Aprimorar a associação de diferenças em documentos com muitos parágrafos repetidos ou estruturas muito complexas.
 
 ## Visualização e navegação
 
@@ -34,35 +34,39 @@ Este documento concentra o planejamento funcional do Doc Diff. Itens concluídos
 - [x] Indicar no mini-mapa a região atualmente visível.
 - [x] Permitir navegação por clique no mini-mapa.
 - [x] Disponibilizar tema claro e escuro.
-- [ ] Criar testes de regressão visual com documentos representativos para acompanhar a fidelidade da renderização.
+- [ ] Criar testes de regressão visual por captura de tela com documentos DOCX representativos para acompanhar fidelidade de layout entre versões.
 
 ## Estruturas avançadas do Word
 
 - [x] Extrair cabeçalhos e rodapés para a comparação.
 - [x] Trabalhar com conteúdo textual de tabelas.
-- [ ] Aprimorar o tratamento de notas de rodapé.
-- [ ] Adicionar suporte específico a endnotes.
-- [ ] Adicionar suporte específico a comentários no painel de diferenças.
+- [x] Aprimorar o tratamento de notas de rodapé.
+- [x] Adicionar suporte específico a endnotes.
+- [x] Adicionar suporte específico a comentários no painel de diferenças.
 
 ## Relatórios e histórico
 
 - [x] Exportar os dados da comparação em JSON.
-- [ ] Exportar relatório em HTML.
-- [ ] Exportar relatório em PDF.
-- [ ] Criar histórico local de comparações.
-- [ ] Permitir reabrir uma comparação armazenada no histórico.
+- [x] Exportar relatório em HTML.
+- [x] Exportar relatório em PDF.
+- [x] Criar histórico local de comparações.
+- [x] Permitir reabrir uma comparação armazenada no histórico.
 
 ## Aplicativo e distribuição
 
 - [x] Empacotar a aplicação desktop com Electron.
 - [x] Disponibilizar geração local dos pacotes para Windows com Electron Builder.
 - [x] Executar testes e build automaticamente no GitHub Actions.
-- [ ] Gerar automaticamente os pacotes para Windows pelo GitHub Actions.
-- [ ] Publicar artefatos de instalação/versão portátil associados às versões do projeto.
+- [x] Gerar automaticamente os pacotes para Windows pelo GitHub Actions.
+- [x] Publicar artefatos de instalação/versão portátil associados às versões do projeto.
 
 ## Qualidade
 
 - [x] Manter testes automatizados do motor de comparação.
 - [x] Validar testes e build a cada atualização da branch principal por CI.
-- [ ] Ampliar a suíte de testes com documentos DOCX de diferentes níveis de complexidade.
-- [ ] Criar testes específicos para sincronização, navegação e associação visual das diferenças.
+- [x] Ampliar a suíte de testes com documentos e estruturas de diferentes níveis de complexidade.
+- [x] Criar testes específicos para sincronização, navegação e associação visual das diferenças.
+
+## Próxima pendência prioritária
+
+A principal pendência técnica restante desta etapa é a **regressão visual por screenshot**. A suíte atual já testa o alinhamento de parágrafos repetidos, associação de alterações ao DOM renderizado, mini-mapa, sincronização proporcional e navegação; o próximo nível é manter imagens de referência geradas a partir de um conjunto fixo de arquivos DOCX e comparar pixels entre versões.
