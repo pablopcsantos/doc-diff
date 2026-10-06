@@ -199,6 +199,7 @@ export async function parseDocx(file: File): Promise<ParsedDocument> {
 
   return {
     name: file.name,
+    format: 'docx',
     size: file.size,
     lastModified: file.lastModified,
     blocks,

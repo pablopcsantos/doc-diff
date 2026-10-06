@@ -1,152 +1,146 @@
 # Doc Diff
 
-Aplicativo desktop para comparar dois arquivos `.docx` lado a lado, com interface visual para localizar, revisar e navegar pelas diferenças entre documentos Word.
+Aplicativo desktop para comparar documentos e textos lado a lado, localizar diferenças e navegar por alterações de forma visual.
 
-## Estado atual — v0.3
+## Estado atual — v0.4
 
 A aplicação oferece:
 
-- seleção ou arraste de dois arquivos `.docx`;
-- comparação estruturada de parágrafos, títulos, listas, tabelas, cabeçalhos e rodapés;
-- comparação de notas de rodapé, notas finais e comentários do Word;
-- destaque por palavra ou caractere;
+- interface em **Português (PT-BR), Inglês e Espanhol**;
+- comparação de arquivos **DOCX, ODT, RTF, TXT e Markdown (.md)**;
+- comparação entre dois textos simples colados diretamente na interface;
+- possibilidade de comparar formatos suportados diferentes entre si;
+- comparação estruturada de blocos de conteúdo;
 - identificação de conteúdo adicionado, removido, substituído e movido;
-- associação mais estável de diferenças quando há parágrafos repetidos;
-- visualizações **Original**, **Dividido** e **Modificado**;
-- renderização do DOCX preservando layout, fontes, imagens, tabelas, margens, cabeçalhos e rodapés;
-- páginas separadas visualmente;
-- rolagem sincronizada entre os documentos no modo dividido;
-- contador da página atualmente visível em cada lado;
-- mini-mapa vertical das diferenças em cada documento;
-- navegação por clique no mini-mapa, no texto destacado ou no painel lateral;
-- filtros no painel lateral para separar alterações do texto e anotações;
+- destaque por palavra ou caractere;
 - filtros para ignorar espaços extras e diferenças entre maiúsculas/minúsculas;
+- visualizações **Original**, **Dividido** e **Modificado**;
+- rolagem sincronizada;
+- mini-mapa vertical das diferenças;
+- painel lateral de alterações;
+- histórico local e reabertura de comparações;
 - exportação em **JSON**, **HTML** e **PDF**;
-- histórico local das comparações;
-- reabertura de comparações anteriores diretamente pelo histórico;
 - tema claro/escuro;
-- empacotamento para Windows com Electron Builder;
-- validação automática por GitHub Actions;
-- geração automática de instaladores/versões portáteis para Windows por workflow e publicação em releases versionadas.
+- empacotamento para Windows;
+- testes automatizados e regressão visual por screenshot no GitHub Actions.
 
-> O aplicativo não executa OCR. Arquivos escaneados que contenham apenas imagens não terão o texto reconhecido automaticamente.
+### Tratamento por formato
+
+**DOCX** recebe a visualização mais rica: o arquivo é renderizado com o `docx-preview`, preservando o máximo possível da paginação, fontes, tabelas, imagens, margens, cabeçalhos e rodapés.
+
+**ODT** tem o conteúdo textual extraído do pacote OpenDocument, incluindo parágrafos, títulos, listas e conteúdo textual de tabelas.
+
+**RTF** é convertido para texto, com tratamento de caracteres Unicode, quebras de linha, tabulações e escapes comuns do formato.
+
+**TXT** e **Markdown** são comparados como texto por linhas, preservando o conteúdo escrito para análise das diferenças.
+
+O modo **Colar texto** permite usar dois campos lado a lado sem criar arquivos antes da comparação.
+
+> O aplicativo não executa OCR. Arquivos compostos apenas por imagens não têm seu texto reconhecido automaticamente.
 
 ## Instalação para usuários do Windows
 
-Se você não costuma usar terminal, PowerShell ou GitHub, consulte o tutorial passo a passo:
+Se você não costuma usar terminal, PowerShell ou GitHub, consulte:
 
 **[Tutorial de instalação para Windows](TUTORIAL-INSTALACAO-WINDOWS.md)**
 
-O tutorial explica desde a instalação dos programas necessários até a abertura do Doc Diff, indicando exatamente onde clicar e quais comandos copiar e colar.
+O tutorial apresenta o processo passo a passo.
 
 ## Como usar
 
 1. Abra o Doc Diff.
-2. Selecione ou arraste o documento original para **Documento original**.
-3. Selecione ou arraste a versão alterada para **Documento modificado**.
-4. Clique em **Comparar documentos**.
-5. Use as visualizações **Original**, **Dividido** e **Modificado**.
-6. Navegue pelas diferenças usando o texto destacado, o mini-mapa ou o painel lateral.
-7. Use os filtros **Todas**, **Texto** e **Anotações** no painel de diferenças quando necessário.
-8. No modo **Dividido**, a rolagem dos documentos é sincronizada.
-9. Use **Exportar** para gerar JSON, HTML ou PDF.
-10. Use **Histórico** para reabrir comparações recentes.
+2. Escolha o idioma no seletor da barra superior.
+3. Escolha entre **Arquivos** e **Colar texto**.
+4. Em **Arquivos**, selecione ou arraste dois arquivos DOCX, ODT, RTF, TXT ou MD.
+5. Em **Colar texto**, cole o conteúdo original e o modificado nos dois campos.
+6. Clique em **Comparar documentos** ou **Comparar textos**.
+7. Use as visualizações **Original**, **Dividido** e **Modificado**.
+8. Navegue pelas diferenças usando o texto destacado, o mini-mapa ou o painel lateral.
+9. Ajuste as opções de comparação em **Ignorar**.
+10. Use **Exportar** para gerar JSON, HTML ou PDF.
+11. Use **Histórico** para reabrir comparações salvas.
 
 ## Arquitetura
 
-A interface usa **React + TypeScript + Vite**, empacotada com **Electron**.
+A interface utiliza **React + TypeScript + Vite**, empacotada com **Electron**.
 
 ```text
 src/
   components/
-    WordDocumentPane.tsx   # página Word, rolagem, navegação e mini-mapa
-    DiffMinimap.tsx        # mapa vertical das alterações
-    ChangesSidebar.tsx     # diferenças, notas e comentários
-    HistoryDrawer.tsx      # histórico local e reabertura
-    FileDropZone.tsx       # entrada dos documentos
+    WordDocumentPane.tsx   # visualização paginada de DOCX
+    TextDocumentPane.tsx   # visualização de ODT/RTF/TXT/MD e texto colado
+    DiffMinimap.tsx        # mini-mapa das alterações
+    ChangesSidebar.tsx     # lista e filtros das diferenças
+    HistoryDrawer.tsx      # histórico local
+    FileDropZone.tsx       # entrada de arquivos
 
   lib/
-    docx.ts                # extração OOXML e estruturas avançadas do Word
-    diff.ts                # alinhamento e classificação das diferenças
-    renderedDiff.ts        # associação entre diff semântico e HTML renderizado
-    report.ts              # relatórios HTML/PDF
-    history.ts             # armazenamento local de comparações
+    docx.ts                # extração OOXML do Word
+    document.ts            # detecção e leitura de DOCX/ODT/RTF/TXT/MD
+    diff.ts                # motor de comparação
+    renderedDiff.ts        # associação do diff ao documento renderizado
+    report.ts              # relatórios HTML/PDF multilíngues
+    history.ts             # histórico local
 
+  i18n.tsx                 # PT-BR, inglês e espanhol
   App.tsx                  # fluxo principal
 
 electron/
-  main.cjs                 # aplicação desktop e geração de PDF
-  preload.cjs              # ponte segura entre interface e Electron
+  main.cjs
+  preload.cjs
 ```
 
-### Renderização do DOCX
+### DOCX
 
-A visualização utiliza **docx-preview**. O arquivo é renderizado no navegador interno do Electron para preservar as características visuais disponíveis no documento.
+A visualização usa **docx-preview**. O motor de comparação lê o OOXML separadamente e associa as alterações ao HTML renderizado.
 
-O motor de comparação lê o OOXML separadamente. Depois da renderização, as alterações calculadas são associadas aos elementos correspondentes das páginas e recebem destaque visual sem substituir sua formatação.
+### ODT, RTF, TXT e Markdown
 
-### Associação de diferenças
+Esses formatos passam pela camada `document.ts`, que extrai seu conteúdo textual e o converte para os mesmos blocos utilizados pelo motor de comparação. Isso permite que o mesmo algoritmo e a mesma navegação sejam utilizados para todos os formatos suportados.
 
-A associação dos blocos ao documento renderizado segue a ordem real dos blocos no arquivo. Elementos inalterados também participam do alinhamento interno, o que reduz associações incorretas quando o mesmo parágrafo aparece várias vezes no documento.
+### Idiomas
 
-### Notas e comentários
-
-Notas de rodapé, notas finais e comentários são extraídos do pacote DOCX e comparados como estruturas próprias. O painel lateral identifica esses itens e permite filtrá-los separadamente das alterações do corpo do documento.
+O idioma selecionado é mantido localmente. A interface e os relatórios HTML/PDF acompanham o idioma ativo.
 
 ### Histórico
 
-As comparações recentes são armazenadas localmente no aplicativo. O histórico mantém os dois arquivos utilizados, as opções de comparação e as estatísticas necessárias para que uma comparação possa ser reaberta posteriormente.
-
-### Relatórios
-
-A opção **Exportar** oferece:
-
-- **JSON** — dados estruturados;
-- **HTML** — relatório visual independente;
-- **PDF** — relatório formatado para compartilhamento.
-
-No aplicativo Electron, o PDF é gerado diretamente pelo processo desktop.
+Comparações de arquivos suportados são armazenadas localmente. Comparações de texto colado também podem ser reabertas porque são armazenadas como documentos de texto locais no histórico.
 
 ## Desenvolvimento
 
-Para trabalhar no código-fonte, instale **Node.js 20 ou superior**. O npm é instalado juntamente com o Node.js.
-
-Instale as dependências:
+Instale **Node.js 20 ou superior** e execute:
 
 ```bash
 npm install
-```
-
-Inicie o ambiente de desenvolvimento:
-
-```bash
 npm run dev
 ```
 
-Execute os testes:
+Testes:
 
 ```bash
 npm test
 ```
 
-Gere o build da interface:
+Build:
 
 ```bash
 npm run build
 ```
 
-Gere os pacotes para Windows:
+Regressão visual:
+
+```bash
+npm run test:visual
+```
+
+Pacotes para Windows:
 
 ```bash
 npm run dist:win
 ```
 
-Os artefatos são criados em `release/`.
-
-### Build automático para Windows
-
-O workflow **Windows build** pode ser executado manualmente pelo GitHub Actions. Tags iniciadas por `v` também acionam a geração dos pacotes e publicam os arquivos produzidos na release correspondente.
+Os artefatos são gerados em `release/`.
 
 ## Planejamento
 
-O histórico das funcionalidades concluídas e as propostas para as próximas versões estão em **[Roadmap](Roadmap.md)**.
+O histórico de funcionalidades concluídas e o planejamento do projeto estão em **[Roadmap](Roadmap.md)**.

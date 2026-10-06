@@ -1,6 +1,7 @@
 import { FileText, LoaderCircle } from 'lucide-react'
 import { renderAsync } from 'docx-preview'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useI18n } from '../i18n'
 import { collectRenderedMarkers, annotateRenderedDocument, type RenderSide, type RenderedChangeMarker } from '../lib/renderedDiff'
 import type { DocumentChange } from '../types'
 import { DiffMinimap } from './DiffMinimap'
@@ -44,6 +45,7 @@ export function WordDocumentPane({
   onScroll,
   registerScrollElement,
 }: Props) {
+  const { t } = useI18n()
   const scrollRef = useRef<HTMLDivElement>(null)
   const renderRef = useRef<HTMLDivElement>(null)
   const [rendering, setRendering] = useState(true)
@@ -146,7 +148,7 @@ export function WordDocumentPane({
       .catch((cause) => {
         if (cancelled) return
         setRendering(false)
-        setRenderError(cause instanceof Error ? cause.message : 'Não foi possível renderizar o documento.')
+        setRenderError(cause instanceof Error ? cause.message : t('pane.renderError'))
       })
 
     return () => {
@@ -214,7 +216,7 @@ export function WordDocumentPane({
           <FileText size={15} />
           <strong title={title}>{title}</strong>
         </div>
-        <span className="page-indicator">Página {metrics.currentPage} de {metrics.totalPages}</span>
+        <span className="page-indicator">{t('pane.page', { current: metrics.currentPage, total: metrics.totalPages })}</span>
       </div>
 
       <div className="word-pane-frame">
@@ -222,7 +224,7 @@ export function WordDocumentPane({
           {rendering && (
             <div className="render-status">
               <LoaderCircle className="spin" size={20} />
-              <span>Renderizando documento…</span>
+              <span>{t('pane.rendering')}</span>
             </div>
           )}
           {renderError && <div className="render-error">{renderError}</div>}

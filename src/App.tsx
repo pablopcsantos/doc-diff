@@ -3,11 +3,14 @@ import {
   ArrowLeftRight,
   ArrowUp,
   ChevronDown,
+  ClipboardPaste,
   Download,
   FileDiff,
   FileDown,
+  Files,
   FileText,
   History,
+  Languages,
   LoaderCircle,
   Moon,
   RotateCcw,
@@ -17,9 +20,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChangesSidebar } from './components/ChangesSidebar'
 import { FileDropZone } from './components/FileDropZone'
 import { HistoryDrawer } from './components/HistoryDrawer'
+import { TextDocumentPane } from './components/TextDocumentPane'
 import { WordDocumentPane } from './components/WordDocumentPane'
+import { languageLabels, useI18n, type Language } from './i18n'
 import { compareBlocks } from './lib/diff'
-import { parseDocx } from './lib/docx'
+import { parseDocument, parsePlainText, textAsFile } from './lib/document'
 import {
   clearComparisonHistory,
   deleteHistoryEntry,
@@ -28,12 +33,13 @@ import {
   saveComparisonHistory,
   type HistoryEntry,
 } from './lib/history'
-import { buildComparisonReport } from './lib/report'
 import { scrollChangeIntoView, syncScrollPosition } from './lib/navigation'
+import { buildComparisonReport } from './lib/report'
 import type { RenderSide } from './lib/renderedDiff'
 import type { CompareOptions, ComparisonResult, ParsedDocument } from './types'
 
 type ViewMode = 'old' | 'split' | 'new'
+type InputMode = 'files' | 'text'
 
 const defaultOptions: CompareOptions = {
   ignoreCase: false,
@@ -51,8 +57,12 @@ function downloadBlob(name: string, content: string, type: string) {
 }
 
 export default function App() {
+  const { t, language, setLanguage } = useI18n()
+  const [inputMode, setInputMode] = useState<InputMode>('files')
   const [oldFile, setOldFile] = useState<File>()
   const [newFile, setNewFile] = useState<File>()
+  const [oldText, setOldText] = useState('')
+  const [newText, setNewText] = useState('')
   const [oldDoc, setOldDoc] = useState<ParsedDocument>()
   const [newDoc, setNewDoc] = useState<ParsedDocument>()
   const [result, setResult] = useState<ComparisonResult>()
@@ -76,12 +86,15 @@ export default function App() {
     [result],
   )
   const activeIndex = changed.findIndex((change) => change.id === activeId)
+  const canCompare = inputMode === 'files'
+    ? Boolean(oldFile && newFile)
+    : Boolean(oldText.length || newText.length)
 
   const refreshHistory = useCallback(async () => {
     try {
       setHistoryEntries(await listComparisonHistory())
     } catch {
-      // O histórico é complementar: uma falha nele não deve impedir a comparação.
+      // History is complementary and must never block the main comparison flow.
     }
   }, [])
 
@@ -127,7 +140,41 @@ export default function App() {
     }, 0)
   }, [])
 
-  const runComparison = useCallback(async (
+  const applyComparison = async (
+    source: ParsedDocument,
+    target: ParsedDocument,
+    compareOptions: CompareOptions,
+    historyFiles?: { oldFile: File; newFile: File },
+  ) => {
+    const comparison = compareBlocks(source.blocks, target.blocks, compareOptions)
+
+    setOldDoc(source)
+    setNewDoc(target)
+    setOptions(compareOptions)
+    setResult(comparison)
+    setViewMode('split')
+    paneRefs.current = { old: null, new: null }
+
+    const first = comparison.changes.find((change) => change.type !== 'unchanged')
+    setActiveId(first?.id)
+    if (first) window.setTimeout(() => scrollToChange(first.id), 350)
+
+    if (historyFiles) {
+      try {
+        await saveComparisonHistory(
+          historyFiles.oldFile,
+          historyFiles.newFile,
+          compareOptions,
+          comparison.stats,
+        )
+        await refreshHistory()
+      } catch {
+        // Local storage can be unavailable without invalidating the comparison.
+      }
+    }
+  }
+
+  const runFileComparison = async (
     sourceFile: File,
     targetFile: File,
     compareOptions: CompareOptions,
@@ -135,41 +182,63 @@ export default function App() {
   ) => {
     setBusy(true)
     setError(undefined)
-
     try {
-      const [a, b] = await Promise.all([parseDocx(sourceFile), parseDocx(targetFile)])
-      const comparison = compareBlocks(a.blocks, b.blocks, compareOptions)
-
+      const [source, target] = await Promise.all([
+        parseDocument(sourceFile),
+        parseDocument(targetFile),
+      ])
       setOldFile(sourceFile)
       setNewFile(targetFile)
-      setOldDoc(a)
-      setNewDoc(b)
-      setOptions(compareOptions)
-      setResult(comparison)
-      setViewMode('split')
-
-      const first = comparison.changes.find((change) => change.type !== 'unchanged')
-      setActiveId(first?.id)
-      if (first) window.setTimeout(() => scrollToChange(first.id), 450)
-
-      if (storeInHistory) {
-        try {
-          await saveComparisonHistory(sourceFile, targetFile, compareOptions, comparison.stats)
-          await refreshHistory()
-        } catch {
-          // O resultado principal continua válido mesmo se o navegador não permitir IndexedDB.
-        }
-      }
+      await applyComparison(
+        source,
+        target,
+        compareOptions,
+        storeInHistory ? { oldFile: sourceFile, newFile: targetFile } : undefined,
+      )
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Falha ao comparar os documentos.')
+      const detail = cause instanceof Error ? cause.message : ''
+      setError(detail || t('compare.error'))
     } finally {
       setBusy(false)
     }
-  }, [refreshHistory, scrollToChange])
+  }
 
-  const compare = async () => {
-    if (!oldFile || !newFile) return
-    await runComparison(oldFile, newFile, options, true)
+  const runTextComparison = async (compareOptions: CompareOptions, storeInHistory: boolean) => {
+    setBusy(true)
+    setError(undefined)
+    try {
+      const source = parsePlainText(oldText, t('input.originalText'), 'plain')
+      const target = parsePlainText(newText, t('input.modifiedText'), 'plain')
+      const virtualOld = textAsFile(oldText, 'original-text.txt')
+      const virtualNew = textAsFile(newText, 'modified-text.txt')
+      await applyComparison(
+        source,
+        target,
+        compareOptions,
+        storeInHistory ? { oldFile: virtualOld, newFile: virtualNew } : undefined,
+      )
+    } catch {
+      setError(t('compare.error'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const compare = async (storeInHistory = true) => {
+    if (inputMode === 'files') {
+      if (!oldFile || !newFile) {
+        setError(t('compare.needFiles'))
+        return
+      }
+      await runFileComparison(oldFile, newFile, options, storeInHistory)
+      return
+    }
+
+    if (!oldText.length && !newText.length) {
+      setError(t('compare.needText'))
+      return
+    }
+    await runTextComparison(options, storeInHistory)
   }
 
   const moveChange = (delta: number) => {
@@ -179,9 +248,7 @@ export default function App() {
     scrollToChange(changed[next].id)
   }
 
-  const reset = () => {
-    setOldFile(undefined)
-    setNewFile(undefined)
+  const clearResult = () => {
     setOldDoc(undefined)
     setNewDoc(undefined)
     setResult(undefined)
@@ -190,13 +257,38 @@ export default function App() {
     paneRefs.current = { old: null, new: null }
   }
 
+  const reset = () => {
+    setOldFile(undefined)
+    setNewFile(undefined)
+    setOldText('')
+    setNewText('')
+    clearResult()
+  }
+
+  const changeInputMode = (mode: InputMode) => {
+    setInputMode(mode)
+    clearResult()
+  }
+
+  const swapInputs = () => {
+    if (inputMode === 'files') {
+      setOldFile(newFile)
+      setNewFile(oldFile)
+    } else {
+      setOldText(newText)
+      setNewText(oldText)
+    }
+    clearResult()
+  }
+
   const jsonContent = () => {
     if (!result || !oldDoc || !newDoc) return ''
     return JSON.stringify(
       {
         generatedAt: new Date().toISOString(),
-        old: oldDoc.name,
-        new: newDoc.name,
+        language,
+        old: { name: oldDoc.name, format: oldDoc.format },
+        new: { name: newDoc.name, format: newDoc.format },
         options,
         ...result,
       },
@@ -212,6 +304,7 @@ export default function App() {
       newName: newDoc.name,
       result,
       options,
+      language,
     })
   }
 
@@ -260,7 +353,7 @@ export default function App() {
 
     const preview = window.open('', '_blank')
     if (!preview) {
-      setError('O navegador bloqueou a janela usada para gerar o PDF.')
+      setError(t('export.popupBlocked'))
       return
     }
     preview.document.open()
@@ -271,9 +364,10 @@ export default function App() {
 
   const reopenHistory = async (entry: HistoryEntry) => {
     setHistoryBusyId(entry.id)
+    setInputMode('files')
     try {
       const files = filesFromHistory(entry)
-      await runComparison(files.oldFile, files.newFile, entry.options, false)
+      await runFileComparison(files.oldFile, files.newFile, entry.options, false)
       setHistoryOpen(false)
     } finally {
       setHistoryBusyId(undefined)
@@ -290,6 +384,39 @@ export default function App() {
     await refreshHistory()
   }
 
+  const renderPane = (side: RenderSide) => {
+    if (!result || !oldDoc || !newDoc) return null
+    const doc = side === 'old' ? oldDoc : newDoc
+    const file = side === 'old' ? oldFile : newFile
+
+    if (doc.format === 'docx' && file) {
+      return (
+        <WordDocumentPane
+          title={doc.name}
+          file={file}
+          changes={result.changes}
+          side={side}
+          activeChangeId={activeId}
+          onSelectChange={scrollToChange}
+          onScroll={handlePaneScroll}
+          registerScrollElement={registerScrollElement}
+        />
+      )
+    }
+
+    return (
+      <TextDocumentPane
+        title={doc.name}
+        changes={result.changes}
+        side={side}
+        activeChangeId={activeId}
+        onSelectChange={scrollToChange}
+        onScroll={handlePaneScroll}
+        registerScrollElement={registerScrollElement}
+      />
+    )
+  }
+
   return (
     <div className={dark ? 'app dark' : 'app'}>
       <header className="topbar">
@@ -298,18 +425,30 @@ export default function App() {
           <strong>Doc Diff</strong>
         </div>
         <nav>
-          <button className="nav-active">Documentos</button>
-          <span>Comparação visual de arquivos .docx</span>
+          <button className="nav-active">{t('nav.documents')}</button>
+          <span>{t('nav.subtitle')}</span>
         </nav>
         <div className="topbar-actions">
+          <label className="language-picker" title={t('nav.language')}>
+            <Languages size={15} />
+            <select
+              aria-label={t('nav.language')}
+              value={language}
+              onChange={(event) => setLanguage(event.target.value as Language)}
+            >
+              {(Object.keys(languageLabels) as Language[]).map((item) => (
+                <option key={item} value={item}>{languageLabels[item]}</option>
+              ))}
+            </select>
+          </label>
           <button className="secondary-button" onClick={() => setHistoryOpen(true)}>
-            <History size={16} /> Histórico
+            <History size={16} /> {t('nav.history')}
           </button>
-          <button className="icon-button" title="Alternar tema" onClick={() => setDark((value) => !value)}>
+          <button className="icon-button" title={t('nav.theme')} onClick={() => setDark((value) => !value)}>
             {dark ? <Sun size={18} /> : <Moon size={18} />}
           </button>
           <button className="secondary-button" onClick={reset}>
-            <RotateCcw size={16} /> Nova comparação
+            <RotateCcw size={16} /> {t('nav.newComparison')}
           </button>
         </div>
       </header>
@@ -317,71 +456,130 @@ export default function App() {
       <main>
         <section className="hero">
           <div>
-            <span className="eyebrow">COMPARAÇÃO DE DOCUMENTOS</span>
-            <h1>Compare dois arquivos Word lado a lado.</h1>
-            <p>
-              Preserve o layout do Word, navegue pelas diferenças e acompanhe os dois documentos
-              com rolagem sincronizada.
-            </p>
+            <span className="eyebrow">{t('hero.eyebrow')}</span>
+            <h1>{t('hero.title')}</h1>
+            <p>{t('hero.description')}</p>
           </div>
           {result && (
             <div className="summary-card">
-              <span>Similaridade</span>
+              <span>{t('summary.similarity')}</span>
               <strong>{result.stats.similarity}%</strong>
-              <small>{changed.length} alterações encontradas</small>
+              <small>{t('summary.changes', { count: changed.length })}</small>
             </div>
           )}
         </section>
 
-        <section className="file-grid">
-          <FileDropZone label="Documento original" file={oldFile} onFile={setOldFile} />
+        <div className="input-mode-tabs" role="tablist">
           <button
-            className="swap-button"
-            title="Trocar documentos"
-            onClick={() => {
-              setOldFile(newFile)
-              setNewFile(oldFile)
-              setResult(undefined)
-              setOldDoc(undefined)
-              setNewDoc(undefined)
-            }}
+            className={inputMode === 'files' ? 'active' : ''}
+            onClick={() => changeInputMode('files')}
           >
-            <ArrowLeftRight size={18} />
+            <Files size={16} /> {t('input.files')}
           </button>
-          <FileDropZone label="Documento modificado" file={newFile} onFile={setNewFile} />
-        </section>
+          <button
+            className={inputMode === 'text' ? 'active' : ''}
+            onClick={() => changeInputMode('text')}
+          >
+            <ClipboardPaste size={16} /> {t('input.paste')}
+          </button>
+        </div>
+
+        {inputMode === 'files' ? (
+          <section className="file-grid">
+            <FileDropZone
+              label={t('input.originalDocument')}
+              file={oldFile}
+              onFile={(file) => {
+                setOldFile(file)
+                clearResult()
+              }}
+              onError={setError}
+            />
+            <button className="swap-button" title={t('input.swap')} onClick={swapInputs}>
+              <ArrowLeftRight size={18} />
+            </button>
+            <FileDropZone
+              label={t('input.modifiedDocument')}
+              file={newFile}
+              onFile={(file) => {
+                setNewFile(file)
+                clearResult()
+              }}
+              onError={setError}
+            />
+          </section>
+        ) : (
+          <section className="paste-grid">
+            <label className="paste-panel">
+              <span className="eyebrow">{t('input.originalText')}</span>
+              <textarea
+                value={oldText}
+                onChange={(event) => {
+                  setOldText(event.target.value)
+                  clearResult()
+                }}
+                placeholder={t('input.originalPlaceholder')}
+                spellCheck
+              />
+              <small>{t('input.characters', { count: oldText.length })}</small>
+            </label>
+            <button className="swap-button" title={t('input.swap')} onClick={swapInputs}>
+              <ArrowLeftRight size={18} />
+            </button>
+            <label className="paste-panel">
+              <span className="eyebrow">{t('input.modifiedText')}</span>
+              <textarea
+                value={newText}
+                onChange={(event) => {
+                  setNewText(event.target.value)
+                  clearResult()
+                }}
+                placeholder={t('input.modifiedPlaceholder')}
+                spellCheck
+              />
+              <small>{t('input.characters', { count: newText.length })}</small>
+            </label>
+          </section>
+        )}
 
         <div className="compare-row">
-          <button className="primary-button" disabled={!oldFile || !newFile || busy} onClick={compare}>
+          <button data-testid="compare-button" className="primary-button" disabled={!canCompare || busy} onClick={() => void compare()}>
             {busy ? <LoaderCircle className="spin" size={18} /> : <FileDiff size={18} />}
-            {busy ? 'Comparando…' : 'Comparar documentos'}
+            {busy
+              ? t('compare.busy')
+              : inputMode === 'files'
+                ? t('compare.files')
+                : t('compare.texts')}
           </button>
           {error && <div className="error-message">{error}</div>}
         </div>
 
-        {result && oldDoc && newDoc && oldFile && newFile && (
+        {result && oldDoc && newDoc && (
           <section className="workspace">
             <div className="workspace-toolbar">
               <div className="segmented">
-                <button className={viewMode === 'old' ? 'active' : ''} onClick={() => setViewMode('old')}>Original</button>
-                <button className={viewMode === 'split' ? 'active' : ''} onClick={() => setViewMode('split')}>Dividido</button>
-                <button className={viewMode === 'new' ? 'active' : ''} onClick={() => setViewMode('new')}>Modificado</button>
+                <button className={viewMode === 'old' ? 'active' : ''} onClick={() => setViewMode('old')}>{t('view.original')}</button>
+                <button className={viewMode === 'split' ? 'active' : ''} onClick={() => setViewMode('split')}>{t('view.split')}</button>
+                <button className={viewMode === 'new' ? 'active' : ''} onClick={() => setViewMode('new')}>{t('view.modified')}</button>
               </div>
 
               <div className="toolbar-actions">
                 <div className="change-nav">
-                  <span>{changed.length ? Math.max(1, activeIndex + 1) : 0} de {changed.length}</span>
-                  <button className="icon-button" title="Diferença anterior" onClick={() => moveChange(-1)} disabled={!changed.length}>
+                  <span>{t('view.of', {
+                    current: changed.length ? Math.max(1, activeIndex + 1) : 0,
+                    total: changed.length,
+                  })}</span>
+                  <button className="icon-button" title={t('view.previous')} onClick={() => moveChange(-1)} disabled={!changed.length}>
                     <ArrowUp size={16} />
                   </button>
-                  <button className="icon-button" title="Próxima diferença" onClick={() => moveChange(1)} disabled={!changed.length}>
+                  <button className="icon-button" title={t('view.next')} onClick={() => moveChange(1)} disabled={!changed.length}>
                     <ArrowDown size={16} />
                   </button>
                 </div>
 
                 <div className="settings-wrap">
                   <button className="secondary-button" onClick={() => setSettingsOpen((value) => !value)}>
-                    Ignorar <ChevronDown size={15} />
+                    {t('settings.ignore')} <ChevronDown size={15} />
                   </button>
                   {settingsOpen && (
                     <div className="settings-popover">
@@ -391,7 +589,7 @@ export default function App() {
                           checked={options.ignoreWhitespace}
                           onChange={(event) => setOptions({ ...options, ignoreWhitespace: event.target.checked })}
                         />
-                        Espaços extras
+                        {t('settings.whitespace')}
                       </label>
                       <label>
                         <input
@@ -399,10 +597,10 @@ export default function App() {
                           checked={options.ignoreCase}
                           onChange={(event) => setOptions({ ...options, ignoreCase: event.target.checked })}
                         />
-                        Maiúsculas/minúsculas
+                        {t('settings.case')}
                       </label>
                       <hr />
-                      <span className="popover-label">Detalhe da comparação</span>
+                      <span className="popover-label">{t('settings.detail')}</span>
                       <label>
                         <input
                           type="radio"
@@ -410,7 +608,7 @@ export default function App() {
                           checked={options.granularity === 'word'}
                           onChange={() => setOptions({ ...options, granularity: 'word' })}
                         />
-                        Palavra
+                        {t('settings.word')}
                       </label>
                       <label>
                         <input
@@ -419,16 +617,16 @@ export default function App() {
                           checked={options.granularity === 'char'}
                           onChange={() => setOptions({ ...options, granularity: 'char' })}
                         />
-                        Caractere
+                        {t('settings.character')}
                       </label>
                       <button
                         className="popover-apply"
                         onClick={() => {
                           setSettingsOpen(false)
-                          void compare()
+                          void compare(false)
                         }}
                       >
-                        Aplicar e comparar novamente
+                        {t('settings.apply')}
                       </button>
                     </div>
                   )}
@@ -436,21 +634,21 @@ export default function App() {
 
                 <div className="settings-wrap">
                   <button className="secondary-button" onClick={() => setExportOpen((value) => !value)}>
-                    <Download size={16} /> Exportar <ChevronDown size={15} />
+                    <Download size={16} /> {t('export.title')} <ChevronDown size={15} />
                   </button>
                   {exportOpen && (
                     <div className="export-popover">
                       <button onClick={() => void exportJson()}>
                         <Download size={16} />
-                        <span><strong>JSON</strong><small>Dados estruturados da comparação</small></span>
+                        <span><strong>JSON</strong><small>{t('export.json')}</small></span>
                       </button>
                       <button onClick={() => void exportHtml()}>
                         <FileText size={16} />
-                        <span><strong>HTML</strong><small>Relatório visual independente</small></span>
+                        <span><strong>HTML</strong><small>{t('export.html')}</small></span>
                       </button>
                       <button onClick={() => void exportPdf()}>
                         <FileDown size={16} />
-                        <span><strong>PDF</strong><small>Relatório pronto para compartilhar</small></span>
+                        <span><strong>PDF</strong><small>{t('export.pdf')}</small></span>
                       </button>
                     </div>
                   )}
@@ -460,31 +658,8 @@ export default function App() {
 
             <div className={`comparison-layout mode-${viewMode}`}>
               <div className="document-area">
-                {viewMode !== 'new' && (
-                  <WordDocumentPane
-                    title={oldDoc.name}
-                    file={oldFile}
-                    changes={result.changes}
-                    side="old"
-                    activeChangeId={activeId}
-                    onSelectChange={scrollToChange}
-                    onScroll={handlePaneScroll}
-                    registerScrollElement={registerScrollElement}
-                  />
-                )}
-
-                {viewMode !== 'old' && (
-                  <WordDocumentPane
-                    title={newDoc.name}
-                    file={newFile}
-                    changes={result.changes}
-                    side="new"
-                    activeChangeId={activeId}
-                    onSelectChange={scrollToChange}
-                    onScroll={handlePaneScroll}
-                    registerScrollElement={registerScrollElement}
-                  />
-                )}
+                {viewMode !== 'new' && renderPane('old')}
+                {viewMode !== 'old' && renderPane('new')}
               </div>
 
               <ChangesSidebar
@@ -507,7 +682,7 @@ export default function App() {
         onClear={() => void clearHistory()}
       />
 
-      <footer>Doc Diff · renderização paginada · histórico local · relatórios HTML/PDF · v0.3.0</footer>
+      <footer>{t('footer.text')}</footer>
     </div>
   )
 }

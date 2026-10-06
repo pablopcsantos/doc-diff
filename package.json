@@ -1,8 +1,8 @@
 {
   "name": "doc-diff",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
-  "description": "Modern desktop app for side-by-side DOCX comparison",
+  "description": "Modern multilingual desktop app for side-by-side document and text comparison",
   "main": "electron/main.cjs",
   "type": "module",
   "scripts": {
