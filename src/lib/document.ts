@@ -287,7 +287,8 @@ export async function parseDocument(file: File): Promise<ParsedDocument> {
   if (format === 'docx') return parseDocx(file)
   if (format === 'odt') return parseOdt(file)
   if (format === 'rtf') return parseRtf(file)
-  return parseSimpleText(file, format)
+  if (format === 'txt' || format === 'md') return parseSimpleText(file, format)
+  throw new Error('Unsupported file format.')
 }
 
 export function textAsFile(text: string, name: string) {
