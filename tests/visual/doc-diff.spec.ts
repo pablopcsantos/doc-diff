@@ -2,6 +2,7 @@ import path from 'node:path'
 import { expect, test } from '@playwright/test'
 
 test('workspace de comparação permanece visualmente estável', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('doc-diff-language', 'pt-BR'))
   await page.goto('/')
 
   const original = path.resolve('tests/visual/generated/original.docx')
@@ -10,7 +11,7 @@ test('workspace de comparação permanece visualmente estável', async ({ page }
 
   await inputs.nth(0).setInputFiles(original)
   await inputs.nth(1).setInputFiles(modified)
-  await page.getByRole('button', { name: 'Comparar documentos' }).click()
+  await page.getByTestId('compare-button').click()
 
   await expect(page.locator('.workspace')).toBeVisible()
   await expect(page.locator('.render-status')).toHaveCount(0, { timeout: 30_000 })
