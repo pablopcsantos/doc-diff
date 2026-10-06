@@ -137,7 +137,7 @@ Não execute `npm audit fix --force` automaticamente. Consulte primeiro `npm aud
 
 ## Desenvolvimento
 
-Instale **Node.js 20 ou superior**.
+Instale **Node.js 20.19 ou superior**.
 
 ~~~bash
 npm ci
