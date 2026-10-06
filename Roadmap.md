@@ -9,6 +9,11 @@ Este documento concentra o planejamento funcional do Doc Diff. Itens concluídos
 
 ## Comparação de documentos
 
+- [x] Disponibilizar a interface em **PT-BR, inglês e espanhol**.
+- [x] Permitir comparação direta de dois textos colados lado a lado.
+- [x] Aceitar arquivos **DOCX, ODT, RTF, TXT e Markdown (.md)**.
+- [x] Permitir comparação entre formatos suportados diferentes, quando o conteúdo textual puder ser extraído.
+
 - [x] Selecionar ou arrastar dois arquivos `.docx`.
 - [x] Comparar conteúdo estruturado por blocos.
 - [x] Identificar conteúdo adicionado, removido e substituído.
@@ -69,4 +74,4 @@ Este documento concentra o planejamento funcional do Doc Diff. Itens concluídos
 
 ## Estado do ciclo
 
-Todas as pendências registradas neste ciclo do Roadmap foram concluídas. Novas funcionalidades e melhorias deverão ser adicionadas como novos itens de planejamento.
+Todas as pendências registradas neste ciclo do Roadmap foram concluídas, incluindo internacionalização, texto colado e suporte aos formatos DOCX, ODT, RTF, TXT e Markdown. Novas funcionalidades e melhorias deverão ser adicionadas como novos itens de planejamento.
