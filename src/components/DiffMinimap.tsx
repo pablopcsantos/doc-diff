@@ -1,4 +1,5 @@
 import type { MouseEvent } from 'react'
+import { useI18n } from '../i18n'
 import type { RenderedChangeMarker } from '../lib/renderedDiff'
 
 interface Props {
@@ -22,6 +23,7 @@ export function DiffMinimap({
   onSelect,
   onSeek,
 }: Props) {
+  const { t } = useI18n()
   const handleTrackClick = (event: MouseEvent<HTMLDivElement>) => {
     if ((event.target as HTMLElement).closest('.diff-minimap-marker')) return
     const rect = event.currentTarget.getBoundingClientRect()
@@ -33,7 +35,7 @@ export function DiffMinimap({
   return (
     <div
       className="diff-minimap"
-      title="Mapa das diferenças — clique para navegar"
+      title={t('minimap.title')}
       onClick={handleTrackClick}
     >
       <div
@@ -47,7 +49,7 @@ export function DiffMinimap({
         <button
           key={marker.id}
           type="button"
-          aria-label="Ir para esta diferença"
+          aria-label={t('minimap.goto')}
           className={`diff-minimap-marker marker-${marker.type} ${marker.id === activeId ? 'is-active' : ''}`}
           style={{ top: `${marker.position * 100}%` }}
           onClick={(event) => {
