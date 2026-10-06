@@ -29,7 +29,7 @@
     "@vitejs/plugin-react": "^4.3.4",
     "concurrently": "^10.0.5",
     "electron": "^44.5.1",
-    "electron-builder": "^26.17.0",
+    "electron-builder": "^26.15.3",
     "typescript": "^5.7.2",
     "vite": "^6.0.3",
     "vitest": "^4.1.11",
@@ -64,7 +64,7 @@
     "esbuild": true
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=20.19.0"
   },
   "overrides": {
     "shell-quote": "^1.12.0"
