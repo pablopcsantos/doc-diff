@@ -1,42 +1,85 @@
 # Doc Diff
 
-Aplicativo desktop para comparar dois arquivos `.docx` lado a lado, com uma interface inspirada em ferramentas modernas de diff de documentos — sem OCR e sem necessidade de enviar os arquivos para um serviço externo.
+Aplicativo desktop para comparar dois arquivos `.docx` lado a lado, com interface inspirada em ferramentas modernas de diff de documentos. O processamento é local, sem OCR e sem necessidade de enviar os documentos para um serviço externo.
 
-## Estado atual
+## Estado atual — v0.2
 
-A versão inicial (`v0.1`) implementa o núcleo do MVP:
+A aplicação já oferece:
 
 - seleção ou arraste de dois arquivos `.docx`;
 - extração local de parágrafos, títulos, listas, células de tabelas, cabeçalhos e rodapés;
 - comparação estruturada por blocos;
 - destaque por palavra ou caractere;
 - identificação de conteúdo adicionado, removido, substituído e movido;
-- visualização `Original`, `Dividido` e `Modificado`;
-- painel lateral navegável com todas as alterações;
+- visualizações **Original**, **Dividido** e **Modificado**;
+- renderização do DOCX com layout, fontes, imagens, tabelas, margens, cabeçalhos e rodapés muito mais próximos do Word;
+- páginas separadas visualmente, respeitando quebras explícitas e dicas de paginação salvas pelo Word;
+- rolagem sincronizada entre os documentos no modo dividido;
+- contador da página atualmente visível em cada lado;
+- mini-mapa vertical das diferenças em cada documento;
+- clique no mini-mapa, no texto destacado ou no painel lateral para navegar diretamente até uma alteração;
+- painel lateral com todas as alterações;
 - filtros para ignorar diferenças de espaços e de maiúsculas/minúsculas;
 - exportação do resultado em JSON;
 - tema claro/escuro;
-- empacotamento como aplicativo Windows via Electron Builder.
+- empacotamento para Windows com Electron Builder.
 
-> O processamento ocorre localmente na máquina. Não há OCR nesta fase do projeto.
+> O aplicativo não executa OCR. Arquivos escaneados que contenham apenas imagens não terão o texto reconhecido automaticamente.
 
 ## Arquitetura
 
-A interface usa **React + TypeScript + Vite**, empacotada com **Electron**. O projeto anterior em Python foi usado como referência conceitual para separar extração estruturada, comparação e apresentação das diferenças. A implementação atual foi reescrita em TypeScript para manter o MVP em uma única stack.
+A interface usa **React + TypeScript + Vite**, empacotada com **Electron**.
+
+A comparação textual e a renderização visual são deliberadamente separadas:
 
 ```text
 src/
-  components/        # componentes de interface
-  lib/docx.ts        # leitura do OOXML interno do DOCX
-  lib/diff.ts        # alinhamento e classificação das diferenças
-  App.tsx            # fluxo principal e estado da aplicação
+  components/
+    WordDocumentPane.tsx   # página Word, scroll, navegação e mini-mapa
+    DiffMinimap.tsx        # mapa vertical das alterações
+    ChangesSidebar.tsx     # lista de diferenças
+    FileDropZone.tsx       # entrada dos documentos
+
+  lib/
+    docx.ts                # extração OOXML para o motor de comparação
+    diff.ts                # alinhamento e classificação das diferenças
+    renderedDiff.ts        # liga o diff semântico ao HTML renderizado
+
+  App.tsx                  # fluxo principal e sincronização dos dois lados
+
 electron/
-  main.cjs           # shell desktop
+  main.cjs                 # shell desktop
 ```
+
+### Renderização fiel ao DOCX
+
+A visualização utiliza **docx-preview**. O arquivo original é renderizado diretamente no navegador interno do Electron, preservando muito mais informações do documento do que a visualização textual usada na primeira versão.
+
+O motor de comparação continua lendo o OOXML separadamente. Depois da renderização, as alterações calculadas pelo motor são associadas aos elementos correspondentes da página e recebem destaque visual sem substituir a formatação original.
+
+### Rolagem sincronizada
+
+No modo **Dividido**, cada documento possui seu próprio contêiner de rolagem. O aplicativo calcula a posição relativa do painel que está sendo movimentado e mantém o outro lado na posição proporcional correspondente.
+
+Ao selecionar uma alteração, o aplicativo tenta centralizar a mesma alteração em ambos os documentos. Para uma adição ou remoção, em que um dos lados não possui o trecho correspondente, o outro painel acompanha a posição proporcional.
+
+### Mini-mapa de alterações
+
+Cada documento possui uma faixa vertical que representa sua extensão completa. Nela aparecem marcadores de:
+
+- adições;
+- remoções;
+- substituições;
+- trechos movidos.
+
+A região atualmente visível também é indicada no mini-mapa. Tanto os marcadores quanto a própria faixa podem ser usados para navegação.
 
 ## Executar em desenvolvimento
 
-Requisitos: Node.js 20+ e npm.
+Requisitos:
+
+- Node.js 20 ou superior;
+- npm.
 
 ```bash
 npm install
@@ -49,7 +92,7 @@ npm run dev
 npm test
 ```
 
-## Build
+## Build web
 
 ```bash
 npm run build
@@ -64,20 +107,28 @@ npm run dist:win
 
 Os artefatos são criados em `release/`.
 
-## Limitações conhecidas do MVP
+## Limitações atuais da paginação
 
-A visualização preserva a estrutura textual essencial, mas ainda não busca reproduzir pixel a pixel a paginação e todos os estilos do Microsoft Word. Elementos como caixas de texto, SmartArt, notas de rodapé, equações e alterações controladas do Word exigirão tratamento específico em fases posteriores.
+A visualização ficou substancialmente mais próxima do Word, mas ainda é uma renderização HTML. O Word utiliza um motor próprio de layout e paginação, portanto não é possível prometer reprodução pixel a pixel em todos os documentos.
+
+A biblioteca consegue respeitar:
+
+- quebras de página manuais;
+- mudanças de seção e de tamanho/orientação de página;
+- `lastRenderedPageBreak` salvo por editores como o Microsoft Word;
+- margens, fontes, tabelas, imagens, cabeçalhos e rodapés em grande parte dos documentos.
+
+Entretanto, a repaginação dinâmica completa do Word ainda não é reproduzida no navegador. Documentos muito complexos podem apresentar pequenas diferenças de quebra de linha ou de página.
 
 ## Próximas etapas
 
-1. visualização com maior fidelidade ao layout do Word e paginação;
-2. sincronização de rolagem entre os dois painéis;
+1. ampliar a associação de diferenças em documentos com parágrafos repetidos e estruturas muito complexas;
+2. suporte específico a notas de rodapé, endnotes e comentários no painel de diferenças;
 3. exportação HTML/PDF do relatório;
-4. suporte ampliado a tabelas mescladas, notas de rodapé e comentários;
-5. histórico local de comparações;
-6. testes com documentos reais;
-7. GitHub Actions para gerar builds do Windows.
+4. histórico local de comparações;
+5. conjunto de documentos de regressão para verificar fidelidade visual;
+6. builds automáticos para Windows por GitHub Actions.
 
 ## Privacidade
 
-O aplicativo não depende de OCR nem de serviços de nuvem para realizar a comparação. Os arquivos são processados localmente.
+O conteúdo dos arquivos é processado na própria aplicação. O fluxo de comparação não depende de OCR, APIs externas ou upload dos documentos para a nuvem.
