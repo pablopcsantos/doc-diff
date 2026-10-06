@@ -20,6 +20,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChangesSidebar } from './components/ChangesSidebar'
 import { FileDropZone } from './components/FileDropZone'
 import { HistoryDrawer } from './components/HistoryDrawer'
+import { SupportedFormatsPanel } from './components/SupportedFormatsPanel'
 import { TextDocumentPane } from './components/TextDocumentPane'
 import { WordDocumentPane } from './components/WordDocumentPane'
 import { languageLabels, useI18n, type Language } from './i18n'
@@ -485,6 +486,8 @@ export default function App() {
         </div>
 
         {inputMode === 'files' ? (
+          <>
+          <SupportedFormatsPanel />
           <section className="file-grid">
             <FileDropZone
               label={t('input.originalDocument')}
@@ -508,6 +511,7 @@ export default function App() {
               onError={setError}
             />
           </section>
+          </>
         ) : (
           <section className="paste-grid">
             <label className="paste-panel">
