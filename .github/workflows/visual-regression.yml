@@ -1,0 +1,70 @@
+name: Visual regression
+
+on:
+  push:
+    branches:
+      - main
+      - feature/visual-regression
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  screenshot-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+
+      - name: Use Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Bootstrap visual baseline when absent
+        id: baseline
+        shell: bash
+        run: |
+          SNAPSHOT="tests/visual/doc-diff.spec.ts-snapshots/comparison-workspace-linux.png"
+          if [ ! -f "$SNAPSHOT" ]; then
+            npm run test:visual -- --update-snapshots
+            echo "created=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "created=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit generated baseline
+        if: steps.baseline.outputs.created == 'true' && github.event_name == 'push' && github.ref_name == 'feature/visual-regression'
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tests/visual/doc-diff.spec.ts-snapshots/
+          git commit -m "test: add visual regression baseline [visual-baseline]"
+          git push
+
+      - name: Validate screenshot regression
+        if: steps.baseline.outputs.created == 'false'
+        run: npm run test:visual
+
+      - name: Upload visual diff artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-regression-results
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14
