@@ -543,7 +543,7 @@ export default function App() {
         )}
 
         <div className="compare-row">
-          <button className="primary-button" disabled={!canCompare || busy} onClick={() => void compare()}>
+          <button data-testid="compare-button" className="primary-button" disabled={!canCompare || busy} onClick={() => void compare()}>
             {busy ? <LoaderCircle className="spin" size={18} /> : <FileDiff size={18} />}
             {busy
               ? t('compare.busy')
