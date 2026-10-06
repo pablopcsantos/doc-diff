@@ -29,6 +29,7 @@ import {
   type HistoryEntry,
 } from './lib/history'
 import { buildComparisonReport } from './lib/report'
+import { scrollChangeIntoView, syncScrollPosition } from './lib/navigation'
 import type { RenderSide } from './lib/renderedDiff'
 import type { CompareOptions, ComparisonResult, ParsedDocument } from './types'
 
@@ -47,30 +48,6 @@ function downloadBlob(name: string, content: string, type: string) {
   anchor.download = name
   anchor.click()
   setTimeout(() => URL.revokeObjectURL(url), 0)
-}
-
-function scrollRatio(source: HTMLElement, target: HTMLElement) {
-  const sourceMax = Math.max(source.scrollHeight - source.clientHeight, 0)
-  const targetMax = Math.max(target.scrollHeight - target.clientHeight, 0)
-  const ratio = sourceMax > 0 ? source.scrollTop / sourceMax : 0
-  target.scrollTop = Math.max(0, Math.min(targetMax, ratio * targetMax))
-}
-
-function scrollElementToCenter(pane: HTMLElement, id: string, behavior: ScrollBehavior = 'smooth') {
-  const target = pane.querySelector<HTMLElement>(`[data-doc-diff-change-id="${id}"]`)
-  if (!target) return false
-
-  const paneRect = pane.getBoundingClientRect()
-  const targetRect = target.getBoundingClientRect()
-  const top =
-    pane.scrollTop +
-    targetRect.top -
-    paneRect.top -
-    pane.clientHeight / 2 +
-    targetRect.height / 2
-
-  pane.scrollTo({ top: Math.max(0, top), behavior })
-  return true
 }
 
 export default function App() {
@@ -124,7 +101,7 @@ export default function App() {
     if (!source || !target) return
 
     scrollLock.current = true
-    scrollRatio(source, target)
+    syncScrollPosition(source, target)
     requestAnimationFrame(() => {
       scrollLock.current = false
     })
@@ -138,11 +115,11 @@ export default function App() {
       const newPane = paneRefs.current.new
       scrollLock.current = true
 
-      const oldFound = oldPane ? scrollElementToCenter(oldPane, id) : false
-      const newFound = newPane ? scrollElementToCenter(newPane, id) : false
+      const oldFound = oldPane ? scrollChangeIntoView(oldPane, id) : false
+      const newFound = newPane ? scrollChangeIntoView(newPane, id) : false
 
-      if (oldPane && newPane && oldFound && !newFound) scrollRatio(oldPane, newPane)
-      if (oldPane && newPane && newFound && !oldFound) scrollRatio(newPane, oldPane)
+      if (oldPane && newPane && oldFound && !newFound) syncScrollPosition(oldPane, newPane)
+      if (oldPane && newPane && newFound && !oldFound) syncScrollPosition(newPane, oldPane)
 
       window.setTimeout(() => {
         scrollLock.current = false
