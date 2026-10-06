@@ -22,7 +22,7 @@ This guide is intended for people who are not used to terminals, GitHub, or deve
 
 To run the project from source, you need:
 
-- **Node.js 20 or later**, which also installs npm;
+- **Node.js 20.19 or later**, which also installs npm;
 - the **Doc Diff** project files downloaded from GitHub.
 
 You do not need Git and you do not need programming knowledge to follow this procedure.
