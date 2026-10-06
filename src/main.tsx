@@ -1,3 +1,10 @@
+/**
+ * Doc Diff
+ * Aplicação desktop desenvolvida de forma independente por Pablo Phillipe Cândido dos Santos para comparação visual de documentos e textos.
+ * Generative AI tools were used as auxiliary development resources; conception, implementation, integration, and verification remain the author's responsibility.
+ * Currículo Lattes: http://lattes.cnpq.br/9500873674712528
+ */
+
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
