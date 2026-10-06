@@ -4,6 +4,8 @@
 
 ---
 
+Aplicativo desktop para comparação lado a lado de documentos e textos, detecção visual de diferenças e navegação entre alterações.
+
 ## Estado atual — v0.4
 
 A aplicação oferece:
