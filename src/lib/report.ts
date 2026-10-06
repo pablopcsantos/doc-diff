@@ -1,5 +1,5 @@
 import { localeForLanguage, translate, type Language, type TranslationKey } from '../i18n'
-import type { CompareOptions, ComparisonResult, DocumentBlock, DiffSegment } from '../types'
+import type { CompareOptions, ComparisonResult, DocumentBlock, DocumentChange, DiffSegment } from '../types'
 
 export interface ReportInput {
   oldName: string
@@ -60,7 +60,7 @@ export function buildComparisonReport({
     replaced: 'changes.replaced',
     moved: 'changes.moved',
     unchanged: 'report.unchanged',
-  } satisfies Record<keyof typeof result.changes[number]['type'], TranslationKey>
+  } satisfies Record<DocumentChange['type'], TranslationKey>
 
   const rows = changed.map((change, index) => {
     const block = change.newBlock ?? change.oldBlock
