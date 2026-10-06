@@ -1,4 +1,13 @@
-export type BlockKind = 'paragraph' | 'heading' | 'list-item' | 'table-cell' | 'header' | 'footer'
+export type BlockKind =
+  | 'paragraph'
+  | 'heading'
+  | 'list-item'
+  | 'table-cell'
+  | 'header'
+  | 'footer'
+  | 'footnote'
+  | 'endnote'
+  | 'comment'
 
 export interface DocumentBlock {
   id: string
@@ -8,6 +17,11 @@ export interface DocumentBlock {
   level?: number
   sourceIndex: number
   table?: { index: number; row: number; cell: number }
+  note?: {
+    id?: string
+    author?: string
+    date?: string
+  }
 }
 
 export interface ParsedDocument {

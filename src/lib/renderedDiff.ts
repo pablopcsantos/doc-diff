@@ -1,6 +1,8 @@
-import type { DiffSegment, DocumentBlock, DocumentChange } from '../types'
+import type { BlockKind, DiffSegment, DocumentBlock, DocumentChange } from '../types'
 
 export type RenderSide = 'old' | 'new'
+
+const nonBodyKinds = new Set<BlockKind>(['header', 'footer', 'footnote', 'endnote', 'comment'])
 
 function normalizeText(value: string): string {
   return value
@@ -112,7 +114,9 @@ function annotateElement(
   element.classList.add('dd-change-block', className)
   element.dataset.docDiffChangeId = change.id
   element.dataset.docDiffType = change.type
-  element.title = change.type === 'moved' ? 'Trecho movido — clique para selecionar' : 'Diferença — clique para selecionar'
+  element.title = change.type === 'moved'
+    ? 'Trecho movido — clique para selecionar'
+    : 'Diferença — clique para selecionar'
 
   if (change.type === 'replaced') {
     highlightChangedText(element, block, segmentsForSide(change, side), side)
@@ -140,26 +144,26 @@ function repeatedSectionParagraphs(
 function findSequentialMatch(
   candidates: HTMLElement[],
   target: string,
-  used: Set<HTMLElement>,
   cursor: { value: number },
 ): HTMLElement | undefined {
   for (let index = cursor.value; index < candidates.length; index += 1) {
     const candidate = candidates[index]
-    if (!used.has(candidate) && normalizeText(candidate.textContent ?? '') === target) {
+    if (normalizeText(candidate.textContent ?? '') === target) {
       cursor.value = index + 1
-      used.add(candidate)
-      return candidate
-    }
-  }
-
-  for (let index = 0; index < cursor.value; index += 1) {
-    const candidate = candidates[index]
-    if (!used.has(candidate) && normalizeText(candidate.textContent ?? '') === target) {
-      used.add(candidate)
       return candidate
     }
   }
   return undefined
+}
+
+function orderedBodyAssociations(changes: DocumentChange[], side: RenderSide) {
+  return changes
+    .map((change) => ({ change, block: blockForSide(change, side) }))
+    .filter(
+      (entry): entry is { change: DocumentChange; block: DocumentBlock } =>
+        Boolean(entry.block) && !nonBodyKinds.has(entry.block!.kind),
+    )
+    .sort((a, b) => a.block.sourceIndex - b.block.sourceIndex)
 }
 
 export function annotateRenderedDocument(
@@ -169,27 +173,33 @@ export function annotateRenderedDocument(
   pageClassName: string,
 ) {
   const bodyCandidates = bodyParagraphs(container, pageClassName)
-  const usedBody = new Set<HTMLElement>()
   const cursor = { value: 0 }
 
-  changes.forEach((change) => {
-    const block = blockForSide(change, side)
-    if (!block || change.type === 'unchanged' || block.kind === 'header' || block.kind === 'footer') return
+  // Processamos todos os blocos na ordem real do documento — inclusive os
+  // inalterados. Isso impede que parágrafos repetidos sejam associados à
+  // ocorrência errada quando apenas uma das cópias foi modificada.
+  orderedBodyAssociations(changes, side).forEach(({ change, block }) => {
     const target = normalizeText(block.text)
     if (!target) return
-    const element = findSequentialMatch(bodyCandidates, target, usedBody, cursor)
-    if (element) annotateElement(element, change, side, block)
+    const element = findSequentialMatch(bodyCandidates, target, cursor)
+    if (element && change.type !== 'unchanged') annotateElement(element, change, side, block)
   })
 
   ;(['header', 'footer'] as const).forEach((kind) => {
     const candidates = repeatedSectionParagraphs(container, pageClassName, kind)
-    changes.forEach((change) => {
-      const block = blockForSide(change, side)
-      if (!block || block.kind !== kind || change.type === 'unchanged') return
+    const associations = changes
+      .map((change) => ({ change, block: blockForSide(change, side) }))
+      .filter(
+        (entry): entry is { change: DocumentChange; block: DocumentBlock } =>
+          Boolean(entry.block) && entry.block!.kind === kind,
+      )
+      .sort((a, b) => a.block.sourceIndex - b.block.sourceIndex)
+
+    const sectionCursor = { value: 0 }
+    associations.forEach(({ change, block }) => {
       const target = normalizeText(block.text)
-      candidates
-        .filter((element) => normalizeText(element.textContent ?? '') === target)
-        .forEach((element) => annotateElement(element, change, side, block))
+      const element = findSequentialMatch(candidates, target, sectionCursor)
+      if (element && change.type !== 'unchanged') annotateElement(element, change, side, block)
     })
   })
 }
