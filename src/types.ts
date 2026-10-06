@@ -1,4 +1,4 @@
-export type DocumentFormat = 'docx' | 'odt' | 'rtf' | 'txt' | 'md' | 'plain'
+export type DocumentFormat = 'docx' | 'odt' | 'rtf' | 'txt' | 'md' | 'text' | 'plain'
 
 export type BlockKind =
   | 'paragraph'
