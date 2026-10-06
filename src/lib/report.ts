@@ -35,7 +35,7 @@ function blockLabel(block?: DocumentBlock) {
 function segmentsHtml(segments: DiffSegment[], tone: 'old' | 'new') {
   if (!segments.length) return '<span class="empty">—</span>'
   return segments.map((segment) => {
-    const value = escapeHtml(segment.value).replaceAll('\n', '<br>')
+    const value = escapeHtml(segment.value).replace(/\n/g, '<br>')
     if (!segment.changed) return value
     return `<mark class="${tone}">${value}</mark>`
   }).join('')
