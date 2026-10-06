@@ -131,7 +131,9 @@ electron/
 
 ## Dependencies and installation security
 
-After warnings and vulnerabilities were identified in the previous dependency tree, development dependencies related to Electron, packaging, and tests were reviewed. The project also explicitly declares the required installation scripts for **Electron** and **esbuild** in the `allowScripts` field of `package.json`.
+After **26 vulnerabilities** were identified in the previous dependency tree (7 moderate, 14 high, and 5 critical), development dependencies related to Electron, packaging, and tests were reviewed and updated. The current tree has no high or critical findings in `npm audit`; **8 moderate vulnerabilities** remain, all transitive in the `electron-builder` packaging chain. CI now enforces `npm audit --audit-level=high`.
+
+The project also explicitly declares the required installation scripts for **Electron** and **esbuild** in the `allowScripts` field of `package.json` and keeps `package-lock.json` for reproducible installs. `deprecated` warnings may still appear because of transitive packaging dependencies and do not, by themselves, mean that installation failed.
 
 Do not automatically run `npm audit fix --force`. Check `npm audit` and the installation tutorials first.
 
