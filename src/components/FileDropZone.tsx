@@ -1,19 +1,27 @@
 import { FileText, UploadCloud, X } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { useI18n } from '../i18n'
+import { isSupportedFile, supportedAccept } from '../lib/document'
 
 interface Props {
   label: string
   file?: File
   onFile: (file?: File) => void
+  onError?: (message?: string) => void
 }
 
-export function FileDropZone({ label, file, onFile }: Props) {
+export function FileDropZone({ label, file, onFile, onError }: Props) {
+  const { t } = useI18n()
   const inputRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
 
   const accept = (candidate?: File) => {
     if (!candidate) return
-    if (!candidate.name.toLowerCase().endsWith('.docx')) return
+    if (!isSupportedFile(candidate)) {
+      onError?.(t('input.unsupported'))
+      return
+    }
+    onError?.(undefined)
     onFile(candidate)
   }
 
@@ -34,7 +42,7 @@ export function FileDropZone({ label, file, onFile }: Props) {
       <input
         ref={inputRef}
         type="file"
-        accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        accept={supportedAccept}
         hidden
         onChange={(event) => accept(event.target.files?.[0])}
       />
@@ -46,7 +54,7 @@ export function FileDropZone({ label, file, onFile }: Props) {
             <strong>{file.name}</strong>
             <small>{(file.size / 1024).toFixed(1)} KB</small>
           </div>
-          <button className="icon-button" title="Remover arquivo" onClick={() => onFile(undefined)}>
+          <button className="icon-button" title={t('input.remove')} onClick={() => onFile(undefined)}>
             <X size={17} />
           </button>
         </>
@@ -55,8 +63,8 @@ export function FileDropZone({ label, file, onFile }: Props) {
           <div className="drop-icon"><UploadCloud size={24} /></div>
           <div className="drop-copy">
             <span className="eyebrow">{label}</span>
-            <strong>Arraste um .docx aqui</strong>
-            <small>ou clique para selecionar</small>
+            <strong>{t('input.drag')}</strong>
+            <small>{t('input.click')} · {t('input.supported')}</small>
           </div>
         </button>
       )}
