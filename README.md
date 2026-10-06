@@ -1,6 +1,18 @@
 # Doc Diff
 
-Aplicativo desktop para comparar documentos e textos lado a lado, localizar diferenças e navegar por alterações de forma visual.
+*Read this in other languages: [English](README-en.md)*
+
+---
+
+Aplicação desktop para comparar documentos e textos lado a lado, localizar diferenças e navegar por alterações de forma visual.
+
+## 👤 Autoria e desenvolvimento
+
+O **Doc Diff** é uma aplicação desktop desenvolvida de forma independente por **Pablo Phillipe Cândido dos Santos**, destinada à comparação visual de documentos e textos. A ferramenta permite comparar arquivos DOCX, ODT, RTF, TXT e Markdown, além de textos colados diretamente na interface, com navegação pelas alterações, histórico local e exportação de relatórios.
+
+O desenvolvimento contou com a utilização de ferramentas de inteligência artificial generativa como recurso auxiliar no processo de desenvolvimento, mantendo-se sob responsabilidade do autor a concepção, implementação, integração e verificação do projeto.
+
+Currículo Lattes: [http://lattes.cnpq.br/9500873674712528](http://lattes.cnpq.br/9500873674712528)
 
 ## Estado atual — v0.4
 
