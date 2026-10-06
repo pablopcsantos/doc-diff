@@ -137,7 +137,7 @@ Do not automatically run `npm audit fix --force`. Check `npm audit` and the inst
 
 ## Development
 
-Install **Node.js 20 or later**.
+Install **Node.js 20.19 or later**.
 
 ~~~bash
 npm ci
