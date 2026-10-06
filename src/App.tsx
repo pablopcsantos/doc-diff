@@ -5,17 +5,30 @@ import {
   ChevronDown,
   Download,
   FileDiff,
+  FileDown,
+  FileText,
+  History,
   LoaderCircle,
   Moon,
   RotateCcw,
   Sun,
 } from 'lucide-react'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChangesSidebar } from './components/ChangesSidebar'
 import { FileDropZone } from './components/FileDropZone'
+import { HistoryDrawer } from './components/HistoryDrawer'
 import { WordDocumentPane } from './components/WordDocumentPane'
 import { compareBlocks } from './lib/diff'
 import { parseDocx } from './lib/docx'
+import {
+  clearComparisonHistory,
+  deleteHistoryEntry,
+  filesFromHistory,
+  listComparisonHistory,
+  saveComparisonHistory,
+  type HistoryEntry,
+} from './lib/history'
+import { buildComparisonReport } from './lib/report'
 import type { RenderSide } from './lib/renderedDiff'
 import type { CompareOptions, ComparisonResult, ParsedDocument } from './types'
 
@@ -72,7 +85,11 @@ export default function App() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [exportOpen, setExportOpen] = useState(false)
   const [dark, setDark] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const [historyEntries, setHistoryEntries] = useState<HistoryEntry[]>([])
+  const [historyBusyId, setHistoryBusyId] = useState<string>()
 
   const paneRefs = useRef<Record<RenderSide, HTMLDivElement | null>>({ old: null, new: null })
   const scrollLock = useRef(false)
@@ -82,6 +99,18 @@ export default function App() {
     [result],
   )
   const activeIndex = changed.findIndex((change) => change.id === activeId)
+
+  const refreshHistory = useCallback(async () => {
+    try {
+      setHistoryEntries(await listComparisonHistory())
+    } catch {
+      // O histórico é complementar: uma falha nele não deve impedir a comparação.
+    }
+  }, [])
+
+  useEffect(() => {
+    void refreshHistory()
+  }, [refreshHistory])
 
   const registerScrollElement = useCallback((side: RenderSide, element: HTMLDivElement | null) => {
     paneRefs.current[side] = element
@@ -121,27 +150,49 @@ export default function App() {
     }, 0)
   }, [])
 
-  const compare = async () => {
-    if (!oldFile || !newFile) return
+  const runComparison = useCallback(async (
+    sourceFile: File,
+    targetFile: File,
+    compareOptions: CompareOptions,
+    storeInHistory: boolean,
+  ) => {
     setBusy(true)
     setError(undefined)
 
     try {
-      const [a, b] = await Promise.all([parseDocx(oldFile), parseDocx(newFile)])
-      const comparison = compareBlocks(a.blocks, b.blocks, options)
+      const [a, b] = await Promise.all([parseDocx(sourceFile), parseDocx(targetFile)])
+      const comparison = compareBlocks(a.blocks, b.blocks, compareOptions)
+
+      setOldFile(sourceFile)
+      setNewFile(targetFile)
       setOldDoc(a)
       setNewDoc(b)
+      setOptions(compareOptions)
       setResult(comparison)
       setViewMode('split')
 
       const first = comparison.changes.find((change) => change.type !== 'unchanged')
       setActiveId(first?.id)
       if (first) window.setTimeout(() => scrollToChange(first.id), 450)
+
+      if (storeInHistory) {
+        try {
+          await saveComparisonHistory(sourceFile, targetFile, compareOptions, comparison.stats)
+          await refreshHistory()
+        } catch {
+          // O resultado principal continua válido mesmo se o navegador não permitir IndexedDB.
+        }
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Falha ao comparar os documentos.')
     } finally {
       setBusy(false)
     }
+  }, [refreshHistory, scrollToChange])
+
+  const compare = async () => {
+    if (!oldFile || !newFile) return
+    await runComparison(oldFile, newFile, options, true)
   }
 
   const moveChange = (delta: number) => {
@@ -162,22 +213,104 @@ export default function App() {
     paneRefs.current = { old: null, new: null }
   }
 
-  const exportJson = () => {
-    if (!result || !oldDoc || !newDoc) return
-    downloadBlob(
-      'doc-diff-comparison.json',
-      JSON.stringify(
-        {
-          generatedAt: new Date().toISOString(),
-          old: oldDoc.name,
-          new: newDoc.name,
-          ...result,
-        },
-        null,
-        2,
-      ),
-      'application/json',
+  const jsonContent = () => {
+    if (!result || !oldDoc || !newDoc) return ''
+    return JSON.stringify(
+      {
+        generatedAt: new Date().toISOString(),
+        old: oldDoc.name,
+        new: newDoc.name,
+        options,
+        ...result,
+      },
+      null,
+      2,
     )
+  }
+
+  const reportContent = () => {
+    if (!result || !oldDoc || !newDoc) return ''
+    return buildComparisonReport({
+      oldName: oldDoc.name,
+      newName: newDoc.name,
+      result,
+      options,
+    })
+  }
+
+  const exportJson = async () => {
+    const content = jsonContent()
+    if (!content) return
+    setExportOpen(false)
+    if (window.docDiffDesktop) {
+      await window.docDiffDesktop.saveTextFile({
+        content,
+        suggestedName: 'doc-diff-comparison.json',
+        type: 'json',
+      })
+    } else {
+      downloadBlob('doc-diff-comparison.json', content, 'application/json')
+    }
+  }
+
+  const exportHtml = async () => {
+    const content = reportContent()
+    if (!content) return
+    setExportOpen(false)
+    if (window.docDiffDesktop) {
+      await window.docDiffDesktop.saveTextFile({
+        content,
+        suggestedName: 'doc-diff-report.html',
+        type: 'html',
+      })
+    } else {
+      downloadBlob('doc-diff-report.html', content, 'text/html;charset=utf-8')
+    }
+  }
+
+  const exportPdf = async () => {
+    const html = reportContent()
+    if (!html) return
+    setExportOpen(false)
+
+    if (window.docDiffDesktop) {
+      await window.docDiffDesktop.savePdfReport({
+        html,
+        suggestedName: 'doc-diff-report.pdf',
+      })
+      return
+    }
+
+    const preview = window.open('', '_blank')
+    if (!preview) {
+      setError('O navegador bloqueou a janela usada para gerar o PDF.')
+      return
+    }
+    preview.document.open()
+    preview.document.write(html)
+    preview.document.close()
+    window.setTimeout(() => preview.print(), 250)
+  }
+
+  const reopenHistory = async (entry: HistoryEntry) => {
+    setHistoryBusyId(entry.id)
+    try {
+      const files = filesFromHistory(entry)
+      await runComparison(files.oldFile, files.newFile, entry.options, false)
+      setHistoryOpen(false)
+    } finally {
+      setHistoryBusyId(undefined)
+    }
+  }
+
+  const removeHistory = async (id: string) => {
+    await deleteHistoryEntry(id)
+    await refreshHistory()
+  }
+
+  const clearHistory = async () => {
+    await clearComparisonHistory()
+    await refreshHistory()
   }
 
   return (
@@ -192,6 +325,9 @@ export default function App() {
           <span>Comparação visual de arquivos .docx</span>
         </nav>
         <div className="topbar-actions">
+          <button className="secondary-button" onClick={() => setHistoryOpen(true)}>
+            <History size={16} /> Histórico
+          </button>
           <button className="icon-button" title="Alternar tema" onClick={() => setDark((value) => !value)}>
             {dark ? <Sun size={18} /> : <Moon size={18} />}
           </button>
@@ -208,7 +344,7 @@ export default function App() {
             <h1>Compare dois arquivos Word lado a lado.</h1>
             <p>
               Preserve o layout do Word, navegue pelas diferenças e acompanhe os dois documentos
-              com rolagem sincronizada — sem enviar os arquivos para a nuvem.
+              com rolagem sincronizada.
             </p>
           </div>
           {result && (
@@ -312,7 +448,7 @@ export default function App() {
                         className="popover-apply"
                         onClick={() => {
                           setSettingsOpen(false)
-                          compare()
+                          void compare()
                         }}
                       >
                         Aplicar e comparar novamente
@@ -321,9 +457,27 @@ export default function App() {
                   )}
                 </div>
 
-                <button className="secondary-button" onClick={exportJson}>
-                  <Download size={16} /> Exportar JSON
-                </button>
+                <div className="settings-wrap">
+                  <button className="secondary-button" onClick={() => setExportOpen((value) => !value)}>
+                    <Download size={16} /> Exportar <ChevronDown size={15} />
+                  </button>
+                  {exportOpen && (
+                    <div className="export-popover">
+                      <button onClick={() => void exportJson()}>
+                        <Download size={16} />
+                        <span><strong>JSON</strong><small>Dados estruturados da comparação</small></span>
+                      </button>
+                      <button onClick={() => void exportHtml()}>
+                        <FileText size={16} />
+                        <span><strong>HTML</strong><small>Relatório visual independente</small></span>
+                      </button>
+                      <button onClick={() => void exportPdf()}>
+                        <FileDown size={16} />
+                        <span><strong>PDF</strong><small>Relatório pronto para compartilhar</small></span>
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -366,7 +520,17 @@ export default function App() {
         )}
       </main>
 
-      <footer>Doc Diff · processamento local · renderização paginada · sem OCR · v0.2.0</footer>
+      <HistoryDrawer
+        open={historyOpen}
+        entries={historyEntries}
+        busyId={historyBusyId}
+        onClose={() => setHistoryOpen(false)}
+        onOpen={(entry) => void reopenHistory(entry)}
+        onDelete={(id) => void removeHistory(id)}
+        onClear={() => void clearHistory()}
+      />
+
+      <footer>Doc Diff · renderização paginada · histórico local · relatórios HTML/PDF · v0.3.0</footer>
     </div>
   )
 }
