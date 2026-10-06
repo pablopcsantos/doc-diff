@@ -1,23 +1,23 @@
 # Doc Diff
 
-Aplicativo desktop para comparar dois arquivos `.docx` lado a lado, com interface inspirada em ferramentas modernas de diff de documentos. O processamento é local, sem OCR e sem necessidade de enviar os documentos para um serviço externo.
+Aplicativo desktop para comparar dois arquivos `.docx` lado a lado, com interface visual para localizar, revisar e navegar pelas diferenças entre documentos Word.
 
 ## Estado atual — v0.2
 
-A aplicação já oferece:
+A aplicação oferece:
 
 - seleção ou arraste de dois arquivos `.docx`;
-- extração local de parágrafos, títulos, listas, células de tabelas, cabeçalhos e rodapés;
+- extração de parágrafos, títulos, listas, células de tabelas, cabeçalhos e rodapés;
 - comparação estruturada por blocos;
 - destaque por palavra ou caractere;
 - identificação de conteúdo adicionado, removido, substituído e movido;
 - visualizações **Original**, **Dividido** e **Modificado**;
-- renderização do DOCX com layout, fontes, imagens, tabelas, margens, cabeçalhos e rodapés muito mais próximos do Word;
-- páginas separadas visualmente, respeitando quebras explícitas e dicas de paginação salvas pelo Word;
+- renderização do DOCX preservando layout, fontes, imagens, tabelas, margens, cabeçalhos e rodapés;
+- páginas separadas visualmente, respeitando quebras explícitas e informações de paginação disponíveis no arquivo;
 - rolagem sincronizada entre os documentos no modo dividido;
 - contador da página atualmente visível em cada lado;
 - mini-mapa vertical das diferenças em cada documento;
-- clique no mini-mapa, no texto destacado ou no painel lateral para navegar diretamente até uma alteração;
+- navegação por clique no mini-mapa, no texto destacado ou no painel lateral;
 - painel lateral com todas as alterações;
 - filtros para ignorar diferenças de espaços e de maiúsculas/minúsculas;
 - exportação do resultado em JSON;
@@ -26,11 +26,28 @@ A aplicação já oferece:
 
 > O aplicativo não executa OCR. Arquivos escaneados que contenham apenas imagens não terão o texto reconhecido automaticamente.
 
+## Instalação para usuários do Windows
+
+Se você não costuma usar terminal, PowerShell ou GitHub, consulte o tutorial passo a passo:
+
+**[Tutorial de instalação para Windows](TUTORIAL-INSTALACAO-WINDOWS.md)**
+
+O tutorial explica desde a instalação dos programas necessários até a abertura do Doc Diff, indicando exatamente onde clicar e quais comandos copiar e colar.
+
+## Como usar
+
+1. Abra o Doc Diff.
+2. Selecione ou arraste o documento original para o campo **Documento original**.
+3. Selecione ou arraste a versão alterada para **Documento modificado**.
+4. Clique em **Comparar documentos**.
+5. Use as visualizações **Original**, **Dividido** e **Modificado** conforme necessário.
+6. Clique nas diferenças destacadas, no mini-mapa ou no painel lateral para navegar pelas alterações.
+7. No modo **Dividido**, a rolagem dos documentos é sincronizada.
+8. Se desejar guardar os dados da comparação, utilize **Exportar JSON**.
+
 ## Arquitetura
 
 A interface usa **React + TypeScript + Vite**, empacotada com **Electron**.
-
-A comparação textual e a renderização visual são deliberadamente separadas:
 
 ```text
 src/
@@ -48,87 +65,68 @@ src/
   App.tsx                  # fluxo principal e sincronização dos dois lados
 
 electron/
-  main.cjs                 # shell desktop
+  main.cjs                 # aplicação desktop
 ```
 
-### Renderização fiel ao DOCX
+### Renderização do DOCX
 
-A visualização utiliza **docx-preview**. O arquivo original é renderizado diretamente no navegador interno do Electron, preservando muito mais informações do documento do que a visualização textual usada na primeira versão.
+A visualização utiliza **docx-preview**. O arquivo é renderizado no navegador interno do Electron para preservar as características visuais disponíveis no documento.
 
-O motor de comparação continua lendo o OOXML separadamente. Depois da renderização, as alterações calculadas pelo motor são associadas aos elementos correspondentes da página e recebem destaque visual sem substituir a formatação original.
+O motor de comparação lê o OOXML separadamente. Depois da renderização, as alterações calculadas são associadas aos elementos correspondentes das páginas e recebem destaque visual sem substituir sua formatação.
 
 ### Rolagem sincronizada
 
-No modo **Dividido**, cada documento possui seu próprio contêiner de rolagem. O aplicativo calcula a posição relativa do painel que está sendo movimentado e mantém o outro lado na posição proporcional correspondente.
+No modo **Dividido**, cada documento possui seu próprio contêiner de rolagem. A posição relativa do painel movimentado é usada para manter o outro documento na posição proporcional correspondente.
 
-Ao selecionar uma alteração, o aplicativo tenta centralizar a mesma alteração em ambos os documentos. Para uma adição ou remoção, em que um dos lados não possui o trecho correspondente, o outro painel acompanha a posição proporcional.
+Ao selecionar uma alteração, o aplicativo procura centralizar o trecho correspondente nos dois documentos. Em adições ou remoções sem conteúdo equivalente em um dos lados, o outro painel acompanha a posição proporcional.
 
 ### Mini-mapa de alterações
 
-Cada documento possui uma faixa vertical que representa sua extensão completa. Nela aparecem marcadores de:
+Cada documento possui uma faixa vertical representando sua extensão. Nela aparecem marcadores de:
 
 - adições;
 - remoções;
 - substituições;
 - trechos movidos.
 
-A região atualmente visível também é indicada no mini-mapa. Tanto os marcadores quanto a própria faixa podem ser usados para navegação.
+A região atualmente visível também é indicada. Os marcadores e a própria faixa podem ser usados para navegação.
 
-## Executar em desenvolvimento
+## Desenvolvimento
 
-Requisitos:
+Para trabalhar no código-fonte, instale **Node.js 20 ou superior**. O npm é instalado juntamente com o Node.js.
 
-- Node.js 20 ou superior;
-- npm.
+Instale as dependências:
 
 ```bash
 npm install
+```
+
+Inicie o ambiente de desenvolvimento:
+
+```bash
 npm run dev
 ```
 
-## Testes
+Execute os testes:
 
 ```bash
 npm test
 ```
 
-## Build web
+Gere o build da interface:
 
 ```bash
 npm run build
 ```
 
-## Gerar instalador e versão portátil no Windows
+Gere os pacotes para Windows:
 
 ```bash
-npm install
 npm run dist:win
 ```
 
 Os artefatos são criados em `release/`.
 
-## Limitações atuais da paginação
+## Planejamento
 
-A visualização ficou substancialmente mais próxima do Word, mas ainda é uma renderização HTML. O Word utiliza um motor próprio de layout e paginação, portanto não é possível prometer reprodução pixel a pixel em todos os documentos.
-
-A biblioteca consegue respeitar:
-
-- quebras de página manuais;
-- mudanças de seção e de tamanho/orientação de página;
-- `lastRenderedPageBreak` salvo por editores como o Microsoft Word;
-- margens, fontes, tabelas, imagens, cabeçalhos e rodapés em grande parte dos documentos.
-
-Entretanto, a repaginação dinâmica completa do Word ainda não é reproduzida no navegador. Documentos muito complexos podem apresentar pequenas diferenças de quebra de linha ou de página.
-
-## Próximas etapas
-
-1. ampliar a associação de diferenças em documentos com parágrafos repetidos e estruturas muito complexas;
-2. suporte específico a notas de rodapé, endnotes e comentários no painel de diferenças;
-3. exportação HTML/PDF do relatório;
-4. histórico local de comparações;
-5. conjunto de documentos de regressão para verificar fidelidade visual;
-6. builds automáticos para Windows por GitHub Actions.
-
-## Privacidade
-
-O conteúdo dos arquivos é processado na própria aplicação. O fluxo de comparação não depende de OCR, APIs externas ou upload dos documentos para a nuvem.
+O histórico das funcionalidades concluídas e as propostas para as próximas versões estão em **[Roadmap](Roadmap.md)**.
