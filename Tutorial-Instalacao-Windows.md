@@ -22,7 +22,7 @@ Este guia foi escrito para quem não está acostumado a trabalhar com terminal, 
 
 Para executar o projeto a partir do código-fonte, você precisa de:
 
-- **Node.js 20 ou superior**, que também instala o npm;
+- **Node.js 20.19 ou superior**, que também instala o npm;
 - os arquivos do **Doc Diff**, baixados do GitHub.
 
 Você não precisa instalar Git e não precisa saber programar para seguir este procedimento.
