@@ -9,10 +9,12 @@
     "dev": "concurrently -k \"vite\" \"wait-on http://127.0.0.1:5173 && electron .\"",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "test": "vitest run",
-    "test:watch": "vitest",
+    "test": "vitest run src",
+    "test:watch": "vitest src",
     "desktop": "npm run build && electron .",
-    "dist:win": "npm run build && electron-builder --win nsis portable"
+    "dist:win": "npm run build && electron-builder --win nsis portable",
+    "test:visual:fixtures": "node tests/visual/fixtures/generate-fixtures.mjs",
+    "test:visual": "npm run test:visual:fixtures && npm run build && playwright test"
   },
   "dependencies": {
     "docx-preview": "^0.4.1",
@@ -32,7 +34,8 @@
     "vite": "^6.0.3",
     "vitest": "^2.1.8",
     "wait-on": "^8.0.1",
-    "jsdom": "^25.0.1"
+    "jsdom": "^25.0.1",
+    "@playwright/test": "^1.55.0"
   },
   "build": {
     "appId": "com.docdiff.app",
