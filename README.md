@@ -131,7 +131,9 @@ electron/
 
 ## Dependências e segurança da instalação
 
-Após a identificação de avisos e vulnerabilidades na árvore anterior, as dependências de desenvolvimento relacionadas ao Electron, empacotamento e testes foram revisadas. O projeto também declara explicitamente os scripts de instalação necessários de **Electron** e **esbuild** no campo `allowScripts` do `package.json`.
+Após a identificação de **26 vulnerabilidades** na árvore anterior (7 moderadas, 14 altas e 5 críticas), as dependências de desenvolvimento relacionadas ao Electron, empacotamento e testes foram revisadas e atualizadas. A árvore atual não apresenta vulnerabilidades altas ou críticas no `npm audit`; permanecem **8 vulnerabilidades moderadas**, todas transitivas na cadeia de empacotamento do `electron-builder`. O CI passa a exigir `npm audit --audit-level=high`.
+
+O projeto também declara explicitamente os scripts de instalação necessários de **Electron** e **esbuild** no campo `allowScripts` do `package.json` e mantém `package-lock.json` para instalações reprodutíveis. Avisos `deprecated` ainda podem aparecer por dependências transitivas do ecossistema de empacotamento e não significam, isoladamente, falha de instalação.
 
 Não execute `npm audit fix --force` automaticamente. Consulte primeiro `npm audit` e os tutoriais de instalação.
 
