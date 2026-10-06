@@ -12,6 +12,9 @@ Este documento concentra o planejamento funcional do Doc Diff. Itens concluídos
 - [x] Disponibilizar a interface em **PT-BR, inglês e espanhol**.
 - [x] Permitir comparação direta de dois textos colados lado a lado.
 - [x] Aceitar arquivos **DOCX, ODT, RTF, TXT e Markdown (.md)**.
+- [x] Ampliar a comparação para arquivos textuais de **código-fonte**, **dados/configuração** e **logs/saída**.
+- [x] Aceitar arquivos adicionais reconhecidos pelo sistema como texto e rejeitar conteúdo com sinais claros de dados binários.
+- [x] Exibir na interface uma referência agrupada dos formatos suportados.
 - [x] Permitir comparação entre formatos suportados diferentes, quando o conteúdo textual puder ser extraído.
 
 - [x] Selecionar ou arrastar dois arquivos `.docx`.
@@ -59,6 +62,11 @@ Este documento concentra o planejamento funcional do Doc Diff. Itens concluídos
 
 ## Aplicativo e distribuição
 
+- [x] Manter tutorial de instalação para Windows em português e inglês, com nomes padronizados.
+- [x] Registrar um lockfile de dependências para instalações reprodutíveis.
+- [x] Revisar e atualizar dependências vulneráveis identificadas pelo npm.
+- [x] Declarar explicitamente os scripts de instalação permitidos para Electron e esbuild.
+
 - [x] Empacotar a aplicação desktop com Electron.
 - [x] Disponibilizar geração local dos pacotes para Windows com Electron Builder.
 - [x] Executar testes e build automaticamente no GitHub Actions.
@@ -74,4 +82,4 @@ Este documento concentra o planejamento funcional do Doc Diff. Itens concluídos
 
 ## Estado do ciclo
 
-Todas as pendências registradas neste ciclo do Roadmap foram concluídas, incluindo internacionalização, texto colado e suporte aos formatos DOCX, ODT, RTF, TXT e Markdown. Novas funcionalidades e melhorias deverão ser adicionadas como novos itens de planejamento.
+Todas as pendências registradas neste ciclo do Roadmap foram concluídas, incluindo internacionalização, texto colado, ampliação dos formatos textuais suportados e revisão da instalação/dependências. Novas funcionalidades e melhorias deverão ser adicionadas como novos itens de planejamento.
